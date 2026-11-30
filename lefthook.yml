@@ -1,0 +1,16 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: prettier
+      glob: '*.{ts,js,cjs,svelte,json,md,yml,html,css}'
+      run: npx prettier --check {staged_files}
+    - name: eslint
+      glob: '*.{ts,js,cjs,svelte}'
+      run: npx eslint --max-warnings 0 {staged_files}
+    - name: svelte-check
+      run: npm run types
+
+pre-push:
+  jobs:
+    - name: check
+      run: npm run check

@@ -1,0 +1,118 @@
+# ReviseChinois — plan maître
+
+> Besoin initial : INSTRUCTIONS.md. Ce fichier est la source de vérité entre sessions.
+> **Mode d'emploi** : une session = une étape. Lire « Décisions » + « Journal », réaliser la première étape non cochée,
+> cocher, ajouter une entrée au Journal, puis committer (un commit par étape). Toute décision nouvelle va dans « Décisions ».
+
+## Décisions
+
+- Stack : Vite + Svelte 5 + vite-plugin-pwa, TypeScript strict, tests vitest.
+- Qualité : règles dans ENGINE.md, appliquées par outillage (hooks Claude Code, lefthook, CI). Seuils stricts.
+- TypeScript épinglé `~6.0` (TS 7 incompatible avec typescript-eslint et svelte-check au 2026-11-30).
+- `*.test.ts` : `max-lines-per-function` et `sonarjs/no-duplicate-string` désactivés (blocs describe, fixtures) ; tout le reste strict.
+- guard-config protège la liste du plan ; package.json reste éditable (scripts surveillés en revue).
+- HSK 3.0 : niveaux 1–6 + bande 7–9 = niveau « 7 ». Mots de 1 à 3 caractères.
+- Données HSK : mots/pinyin/niveau = liste officielle (ivankra/hsk30, MIT) ; sens EN + rang de fréquence = drkameleon/complete-hsk-vocabulary (MIT). Sources épinglées par SHA. Polyphones = entrées distinctes, au niveau officiel.
+- Exercices : QCM 4 choix (hanzi→pinyin, pinyin→hanzi) + grille de 5 paires ; puis saisie : hanzi affiché, retapé via IME chinois, collage bloqué.
+- Traduction affichée après chaque réponse ; bouton indice. Langue FR/EN, défaut = locale navigateur.
+- SRS Leitner maison, progression partagée HSK / leçons (clé `hanzi|pinyin`).
+- Étapes de 10 mots. Niveau de départ choisi → niveaux inférieurs marqués maîtrisés (réversible).
+- Données 100 % locales (localStorage) + export/import JSON.
+- FR généré une fois par LLM (script), JSON commité.
+- Leçons importées : JSON + JSON Schema + doc pour le LLM.
+- Déploiement : git + GitHub Pages (Actions).
+
+## Architecture cible
+
+```
+index.html, vite.config.ts (base '/revisechinois/'), vitest.config.ts (couverture)
+scripts/build-hsk.ts, scripts/translate-fr.ts
+public/data/hsk{1..7}.json   — [{h,p,l,en[],fr[]}] trié par fréquence
+src/lib/{srs,session,store,lesson,i18n}.ts   — logique pure testée (srs, session, lesson)
+src/components/{Home,Session,Mcq,PairGrid,TypeIn,Settings,Lessons}.svelte
+docs/lesson-format.md, docs/lesson.schema.json
+.github/workflows/deploy.yml
+tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json, .jscpd.json, lefthook.yml
+.claude/settings.json, .claude/hooks/{post-edit,guard-config,stop-check}.sh
+```
+
+## Règles SRS (référence)
+
+- État par mot `{box, due, auto}`.
+- Boîtes 1–3 : QCM/paires. 4–5 : saisie. 6–11 : révision à 1, 3, 7, 21, 60, 180 j (saisie ou QCM).
+- Succès → +1. Erreur → −1 (min 1). Indice utilisé → pas d'avance.
+- Niveau de départ N : niveaux < N → box 11, auto:true, due étalé 30–180 j ; redescendre N supprime les auto:true intacts.
+- Session ~15 puzzles : dus → étape courante (box 1–5) → nouveaux mots. Étape suivante quand tous ≥ box 4.
+- Distracteurs : même niveau, même longueur, pinyin proche de préférence.
+
+## Étapes
+
+### 1. Socle
+
+- [x] git init, .gitignore, scaffold Vite + Svelte 5, page vide qui tourne
+- [x] scripts/build-hsk.ts depuis drkameleon/complete-hsk-vocabulary → public/data/hsk*.json (EN)
+- [x] Vérif : nombre de mots par niveau cohérent, échantillon relu
+
+### 1b. Outillage qualité (voir ENGINE.md)
+
+- [x] devDeps : typescript, svelte-check, eslint, typescript-eslint, eslint-plugin-svelte, eslint-plugin-sonarjs, eslint-plugin-check-file, @eslint-community/eslint-plugin-eslint-comments, eslint-plugin-simple-import-sort, prettier, prettier-plugin-svelte, dependency-cruiser, knip, jscpd, vitest, @vitest/coverage-v8, lefthook
+- [x] tsconfig strict ; eslint.config.js (seuils ENGINE) ; .dependency-cruiser.cjs (no-circular, no-orphans, lib ↛ components/svelte) ; knip.json ; .jscpd.json (threshold 1, minTokens 50) ; vitest.config.ts couverture src/lib ≥ 90
+- [x] Scripts npm : lint, format, types, deps, dead, dupes, test, check:fast (types+lint+deps), check (tout, enchaîné par &&)
+- [x] lefthook.yml : pre-commit (prettier, eslint stagés, svelte-check), pre-push (check) ; `lefthook install`
+- [x] .claude/settings.json + .claude/hooks/ (guard-config.sh créé et activé en dernier, sinon il bloque sa propre mise en place) :
+      post-edit.sh (PostToolUse Edit|Write|MultiEdit : jq lit file_path, prettier --write + eslint --fix si .ts/.svelte/.js, exit 2 + stderr si erreurs),
+      stop-check.sh (Stop : sort si stop_hook_active, sinon check:fast, exit 2 si échec),
+      guard-config.sh (PreToolUse : exit 2 si cible ∈ eslint.config.js, tsconfig*.json, .dependency-cruiser.cjs, knip.json, .jscpd.json, vitest.config.ts, lefthook.yml, .claude/**)
+- [x] Vérif : fichiers pièges (cycle a↔b, utils.ts, fonction 60 lignes, bloc dupliqué, any) → chaque outil échoue ; on les supprime ; check vert
+
+### 2. Moteur
+
+- [ ] src/lib/srs.js + tests
+- [ ] src/lib/session.js (file, priorités, distracteurs) + tests
+- [ ] src/lib/store.js (localStorage)
+
+### 3. Exercices
+
+- [ ] Mcq.svelte, PairGrid.svelte, TypeIn.svelte (collage bloqué, lang="zh")
+- [ ] Session.svelte : enchaînement, feedback + traduction, indice
+- [ ] Home.svelte : progression HSK, lancer une session
+- [ ] Vérif navigateur mobile : une étape HSK1 complète jusqu'à la saisie
+
+### 4. Réglages
+
+- [ ] i18n.js, choix FR/EN
+- [ ] Niveau de départ (réversible)
+- [ ] Export / import de la progression
+
+### 5. Leçons importées
+
+- [ ] docs/lesson.schema.json + docs/lesson-format.md (consigne prête pour le LLM)
+- [ ] src/lib/lesson.js (validation) + tests
+- [ ] Lessons.svelte : import, liste, suppression, session restreinte
+- [ ] Leçon exemple dans docs/
+
+### 6. Traductions FR
+
+- [ ] scripts/translate-fr.mjs (lots, idempotent ; charger le skill claude-api)
+- [ ] FR pour HSK 1–3, relecture échantillon
+- [ ] FR pour HSK 4–7
+
+### 7. PWA & déploiement
+
+- [ ] Manifest, icônes, service worker, fonctionnement hors ligne
+- [ ] Workflow GitHub Pages (job `npm run check` avant build), site en ligne en HTTPS
+- [ ] Vérif : installation sur téléphone
+
+## Journal
+
+<!-- Une entrée par session : date, étape, fait, écarts au plan, décisions, retours utilisateur, points ouverts. -->
+
+- 2026-11-30 — Cadrage : questions/réponses sur stack, HSK, exercices, SRS, leçons, déploiement. Décisions ci-dessus. Prochaine étape : 1.
+- 2026-11-30 — Qualité : ENGINE.md rédigé. Passage JS → TypeScript strict. ESLint 9 + Prettier, dependency-cruiser, knip, jscpd ; contrôles via hooks Claude Code + lefthook + CI ; seuils stricts. Outillage à installer à l'étape 1b. Écartés pour l'instant : size-limit, commitlint, Stryker.
+- 2026-11-30 — Étape 1 (Socle). Fait : git init, scaffold Vite + Svelte 5 + TS écrit à la main (pas create-vite, évite les fichiers démo), `base: '/revisechinois/'`, App.svelte provisoire affiche le nb de mots HSK1 ; `scripts/build-hsk.ts` (`npm run build:hsk`, Node `--experimental-strip-types`, pas de tsx). Comptes : 496 / 746 / 949 / 985 / 1061 / 1119 / 5187 = 10 543 mots (11 092 lignes officielles − 476 mots ≥ 4 car. − doublons h|p). 0 mot sans EN. Build + preview OK (HTTP), rendu navigateur non vérifié.
+  Écarts : source pinyin/niveau changée — drkameleon liste toutes les lectures CEDICT (的 dī « taxi », 吗 má, 听 yǐn…) → bruit inacceptable en QCM ; la liste officielle donne la bonne lecture par niveau (还 hái/huán HSK1, 得 děi HSK4). Appariement EN : pinyin exact → sans tons (tons neutres divergents) → toutes les formes (血 xiě absent de CEDICT) ; erhua 笑话儿 → 笑话 ; notes « surname X », « also pr. », « variant of » retirées si d'autres sens existent. Variantes officielles « 爸爸|爸 » : seule la 1re gardée ; indices d'homographes (称1) et « … » retirés. `fr` absent des JSON jusqu'à l'étape 6. `@types/node` ajouté (script). tsconfig minimal, durci en 1b.
+  Points ouverts : quelques sens EN peuvent venir d'une autre lecture via le dernier repli (rare) ; App.svelte à remplacer par Home.svelte (étape 3).
+- 2026-11-30 — Étape 1b (Outillage). Fait : devDeps (ESLint 10, typescript-eslint 8 strictTypeChecked + stylistic, svelte, sonarjs, check-file, eslint-comments, simple-import-sort, Prettier 3, dependency-cruiser 18, knip 6, jscpd 5, vitest 5 + coverage-v8, lefthook 2, svelte-check 4) ; configs selon ENGINE ; scripts npm `check:fast` / `check` ; lefthook installé (pre-commit prettier/eslint stagés + svelte-check, pre-push check) ; `.claude/settings.json` + hooks post-edit, stop-check, guard-config (en dernier). `npm run check` vert.
+  Pièges vérifiés, tous en échec sur la bonne règle : cycle a↔b (deps no-circular), utils.ts (check-file), fonction 62 lignes (max-lines-per-function), bloc dupliqué (jscpd), `any` (lint), fichier orphelin (knip + no-orphans), localStorage hors store (no-restricted-globals), lib → svelte (lib-no-ui), couverture < 90 % (vitest). Hooks testés via stdin : post-edit exit 2 sur fichier fautif, stop exit 2 si check:fast échoue, guard exit 2 sur configs/.claude, 0 ailleurs.
+  Écarts : TS 7 → 6.0.3 (incompatibilité) ; `@eslint/js` ajouté (import direct) ; knip sans `entry` (auto-détecté) ; vitest `passWithNoTests` tant que src/lib est vide ; build-hsk.ts adapté aux règles (String() dans templates, Array.from au lieu de spread). Tentative d'assouplir `restrict-template-expressions` (allowNumber) refusée → code corrigé à la place.
+  Points ouverts : hooks Claude actifs à la prochaine session (ou via /hooks) ; guard ne couvre pas les éditions via Bash (filet : lefthook + CI) ; pre-commit lefthook pas encore exercé (aucun commit).
