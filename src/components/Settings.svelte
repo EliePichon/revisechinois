@@ -1,23 +1,25 @@
 <script lang="ts">
   import { type Lang, LANGS, levelName, type Messages, messages } from '../lib/i18n.ts';
+  import type { Lesson } from '../lib/lesson.ts';
   import { MAX_LEVEL, type Progress } from '../lib/srs.ts';
-  import { parseBackup, serializeBackup, type Settings } from '../lib/store.ts';
+  import { type Backup, parseBackup, serializeBackup, type Settings } from '../lib/store.ts';
 
   interface Props {
     t: Messages;
     settings: Settings;
     progress: Progress;
+    lessons: Lesson[];
     onsettings: (settings: Settings) => void;
-    onrestore: (backup: { progress: Progress; settings: Settings }) => void;
+    onrestore: (backup: Backup) => void;
     onback: () => void;
   }
-  const { t, settings, progress, onsettings, onrestore, onback }: Props = $props();
+  const { t, settings, progress, lessons, onsettings, onrestore, onback }: Props = $props();
 
   const levels = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
   let status = $state('');
 
   function exportBackup() {
-    const blob = new Blob([serializeBackup(progress, settings)], { type: 'application/json' });
+    const blob = new Blob([serializeBackup({ progress, settings, lessons })], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `revisechinois-${new Date().toISOString().slice(0, 10)}.json`;

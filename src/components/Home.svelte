@@ -8,9 +8,10 @@
     words: Word[];
     progress: Progress;
     onstart: () => void;
+    onlessons: () => void;
     onsettings: () => void;
   }
-  const { t, words, progress, onstart, onsettings }: Props = $props();
+  const { t, words, progress, onstart, onlessons, onsettings }: Props = $props();
 
   const stats = $derived(levelStats(words, progress));
   const step = $derived(currentStep(words, progress));
@@ -37,4 +38,5 @@
   {/each}
 </section>
 
+<button class="secondary" onclick={onlessons}>{t.lessons}</button>
 <button class="secondary" onclick={onsettings}>{t.settings}</button>

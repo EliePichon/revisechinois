@@ -77,6 +77,15 @@ export function pickWords(words: readonly Word[], progress: Progress, now: numbe
   return [...due, ...started, ...fresh].slice(0, SESSION_SIZE);
 }
 
+/** Lesson review: the usual pick, topped up with the lesson's other words, soonest due first. */
+export function pickLessonWords(words: readonly Word[], progress: Progress, now: number): Word[] {
+  const picked = pickWords(words, progress, now);
+  const chosen = new Set(picked);
+  const dueOf = (w: Word) => progress[wordKey(w)]?.due ?? 0;
+  const rest = words.filter((w) => !chosen.has(w)).sort((a, b) => dueOf(a) - dueOf(b));
+  return [...picked, ...rest].slice(0, SESSION_SIZE);
+}
+
 function toneless(pinyin: string): string {
   return pinyin.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }

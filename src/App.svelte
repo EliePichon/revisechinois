@@ -1,12 +1,23 @@
 <script lang="ts">
   import Home from './components/Home.svelte';
+  import Lessons from './components/Lessons.svelte';
   import Session from './components/Session.svelte';
   import SettingsView from './components/Settings.svelte';
   import { parseWords } from './lib/hsk.ts';
   import { detectLang, messages } from './lib/i18n.ts';
-  import { buildPuzzles, pickWords, type Puzzle } from './lib/session.ts';
+  import { type Lesson, lessonWords } from './lib/lesson.ts';
+  import { buildPuzzles, pickLessonWords, pickWords, type Puzzle } from './lib/session.ts';
   import { applyStartLevel, MAX_LEVEL, type Progress, type Word } from './lib/srs.ts';
-  import { loadProgress, loadSettings, saveProgress, saveSettings, type Settings } from './lib/store.ts';
+  import {
+    type Backup,
+    loadLessons,
+    loadProgress,
+    loadSettings,
+    saveLessons,
+    saveProgress,
+    saveSettings,
+    type Settings,
+  } from './lib/store.ts';
 
   const LEVELS = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1);
 
@@ -23,7 +34,8 @@
 
   let progress = $state<Progress>(loadProgress());
   let settings = $state<Settings>(loadSettings(detectLang(navigator.language)));
-  let view = $state<'home' | 'session' | 'settings'>('home');
+  let lessons = $state<Lesson[]>(loadLessons());
+  let view = $state<'home' | 'session' | 'settings' | 'lessons'>('home');
   let puzzles = $state<Puzzle[]>([]);
   const t = $derived(messages[settings.lang]);
 
@@ -31,10 +43,19 @@
     document.documentElement.lang = settings.lang;
   });
 
-  function start(words: Word[]) {
-    const picked = pickWords(words, progress, Date.now());
-    puzzles = buildPuzzles(picked, { progress, pool: words, rng });
+  function start(picked: Word[], pool: Word[]) {
+    puzzles = buildPuzzles(picked, { progress, pool, rng });
     view = 'session';
+  }
+
+  function startLesson(lesson: Lesson, words: Word[]) {
+    const own = lessonWords(lesson, words);
+    start(pickLessonWords(own, progress, Date.now()), [...words, ...own]);
+  }
+
+  function updateLessons(next: Lesson[]) {
+    lessons = next;
+    saveLessons(next);
   }
 
   function update(next: Progress) {
@@ -50,8 +71,9 @@
     saveSettings(next);
   }
 
-  function restore(backup: { progress: Progress; settings: Settings }) {
+  function restore(backup: Backup) {
     update(backup.progress);
+    if (backup.lessons) updateLessons(backup.lessons);
     settings = backup.settings;
     saveSettings(backup.settings);
   }
@@ -72,10 +94,27 @@
         {t}
         {settings}
         {progress}
+        {lessons}
         onsettings={(next: Settings) => {
           changeSettings(next, words);
         }}
         onrestore={restore}
+        onback={home}
+      />
+    {:else if view === 'lessons'}
+      <Lessons
+        {t}
+        {lessons}
+        onimport={(lesson: Lesson) => {
+          // same title = new version of the lesson
+          updateLessons([...lessons.filter((l) => l.title !== lesson.title), lesson]);
+        }}
+        ondelete={(title: string) => {
+          updateLessons(lessons.filter((l) => l.title !== title));
+        }}
+        onstudy={(lesson: Lesson) => {
+          startLesson(lesson, words);
+        }}
         onback={home}
       />
     {:else}
@@ -84,7 +123,10 @@
         {words}
         {progress}
         onstart={() => {
-          start(words);
+          start(pickWords(words, progress, Date.now()), words);
+        }}
+        onlessons={() => {
+          view = 'lessons';
         }}
         onsettings={() => {
           view = 'settings';

@@ -1,0 +1,78 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { type Lesson, lessonWords, parseLesson, parseLessons } from './lesson.ts';
+import type { Word } from './srs.ts';
+
+const papa = { h: '爸爸', p: 'bàba', fr: ['papa'] };
+const lesson = (words: unknown[]) => ({ version: 1, title: 'L1', words });
+
+describe('parseLesson', () => {
+  it('accepts the documented example without skipping any word', () => {
+    const example: unknown = JSON.parse(readFileSync('docs/lesson-example.json', 'utf8'));
+    const parsed = parseLesson(example);
+    expect(parsed?.skipped).toBe(0);
+    expect(parsed?.lesson.words).toHaveLength(16);
+  });
+
+  it('trims fields, drops empty senses and extra fields', () => {
+    const raw = { h: ' 你好 ', p: ' nǐ   hǎo ', en: [' hello ', ''], fr: [], x: 1 };
+    expect(parseLesson({ ...lesson([raw]), title: ' T ' })).toEqual({
+      lesson: { title: 'T', words: [{ h: '你好', p: 'nǐ hǎo', en: ['hello'] }] },
+      skipped: 0,
+    });
+  });
+
+  it('skips invalid words and merges duplicates', () => {
+    const bad = [
+      { ...papa, h: 'abc' },
+      { ...papa, h: '一二三四五' },
+      { ...papa, h: '你好！' },
+      { ...papa, p: 'ba4ba' },
+      { ...papa, p: ' ' },
+      { ...papa, fr: 'papa' },
+      { ...papa, en: [1] },
+      { h: '爸爸', p: 'bàba', fr: [' '] },
+      null,
+    ];
+    const parsed = parseLesson(lesson([papa, { ...papa, fr: ['père'] }, ...bad]));
+    expect(parsed).toEqual({ lesson: { title: 'L1', words: [papa] }, skipped: bad.length });
+  });
+
+  it('rejects unusable lessons', () => {
+    expect(parseLesson(null)).toBeUndefined();
+    expect(parseLesson({ ...lesson([papa]), version: 2 })).toBeUndefined();
+    expect(parseLesson({ ...lesson([papa]), title: ' ' })).toBeUndefined();
+    expect(parseLesson({ ...lesson([papa]), words: {} })).toBeUndefined();
+    expect(parseLesson(lesson([{ h: 'x' }]))).toBeUndefined();
+  });
+});
+
+describe('parseLessons', () => {
+  it('keeps stored lessons (no version), drops broken ones', () => {
+    const stored: Lesson = { title: 'L1', words: [papa] };
+    expect(parseLessons([stored, { title: 'L2', words: [] }, 'x'])).toEqual([stored]);
+    expect(parseLessons({})).toEqual([]);
+  });
+});
+
+describe('lessonWords', () => {
+  const hsk: Word[] = [
+    { h: '爸爸', p: 'bàba', l: 1, en: ['dad'] },
+    { h: '还有', p: 'hái yǒu', l: 1, en: ['also'], fr: ['aussi'] },
+  ];
+
+  it('takes HSK pinyin and level on a loose match, lesson senses first', () => {
+    const words = lessonWords({ title: 'L', words: [papa, { h: '还有', p: 'Háiyǒu', en: ['still'] }] }, hsk);
+    expect(words).toEqual([
+      { h: '爸爸', p: 'bàba', l: 1, en: ['dad'], fr: ['papa'] },
+      { h: '还有', p: 'hái yǒu', l: 1, en: ['still'], fr: ['aussi'] },
+    ]);
+  });
+
+  it('gives level 0 to words outside HSK', () => {
+    const words = lessonWords({ title: 'L', words: [{ h: '全家福', p: 'quánjiāfú', fr: ['photo'] }] }, hsk);
+    expect(words).toEqual([{ h: '全家福', p: 'quánjiāfú', l: 0, en: [], fr: ['photo'] }]);
+  });
+});

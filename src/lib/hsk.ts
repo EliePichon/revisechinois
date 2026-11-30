@@ -1,6 +1,6 @@
 import { MAX_LEVEL, type Word } from './srs.ts';
 
-const isStringArray = (v: unknown): v is string[] =>
+export const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === 'string');
 
 function isWord(value: unknown): value is Word {

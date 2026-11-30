@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ReviseChinois lesson",
+  "description": "A vocabulary list extracted from a Chinese lesson, imported into ReviseChinois. See lesson-format.md.",
+  "type": "object",
+  "required": ["version", "title", "words"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Lesson name shown in the app; re-importing the same title replaces the lesson."
+    },
+    "words": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["h", "p"],
+        "additionalProperties": false,
+        "anyOf": [{ "required": ["fr"] }, { "required": ["en"] }],
+        "properties": {
+          "h": {
+            "type": "string",
+            "pattern": "^\\p{Script=Han}{1,4}$",
+            "description": "Simplified Chinese word, 1 to 4 characters, no punctuation."
+          },
+          "p": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^0-9]+$",
+            "description": "Hanyu pinyin with tone marks (bàba, nǚ'ér), never tone numbers."
+          },
+          "fr": { "$ref": "#/$defs/senses", "description": "French meanings, most common first." },
+          "en": { "$ref": "#/$defs/senses", "description": "English meanings, most common first." }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "senses": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}

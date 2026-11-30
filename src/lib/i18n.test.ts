@@ -24,6 +24,11 @@ describe('meaning', () => {
     expect(meaning(word, 'fr')).toBe('you ; thou');
     expect(meaning({ ...word, fr: [] }, 'fr')).toBe('you ; thou');
   });
+
+  it('falls back to French when English is empty (lesson words)', () => {
+    expect(meaning({ ...word, en: [], fr: ['tu'] }, 'en')).toBe('tu');
+    expect(meaning({ ...word, en: [] }, 'en')).toBe('');
+  });
 });
 
 describe('levelName', () => {
@@ -40,5 +45,11 @@ describe('messages', () => {
     expect(t.imported(42)).toContain('42');
     expect(t.imported(1)).not.toMatch(/1 \w+s\b/);
     expect(t.loadError('HTTP 404')).toContain('HTTP 404');
+    expect(t.lessonImported(12, 0)).toContain('12');
+    expect(t.lessonImported(12, 0)).not.toMatch(/\(/);
+    expect(t.lessonImported(12, 2)).toContain('2');
+    expect(t.lessonImported(1, 1)).not.toMatch(/1 \w+s\b/);
+    expect(t.wordCount(1)).not.toMatch(/s$/);
+    expect(t.wordCount(3)).toMatch(/s$/);
   });
 });

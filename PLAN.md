@@ -21,6 +21,10 @@
 - FR généré une fois par LLM (script), JSON commité.
 - Leçons importées : JSON + JSON Schema + doc pour le LLM.
 - Déploiement : git + GitHub Pages (Actions).
+- Leçon v1 : `{version:1, title, words:[{h,p,fr?,en?}]}`, h = 1–4 caractères Han, pinyin à diacritiques (chiffres refusés), au moins une langue. Mots invalides ignorés et comptés, doublons fusionnés. Réimport d'un même titre = remplacement.
+- Mot de leçon présent en HSK (h + pinyin sans espaces/apostrophes) : pinyin et niveau HSK repris → progression partagée ; hors HSK : niveau 0.
+- Session leçon : sélection SRS habituelle restreinte à la leçon, complétée jusqu'à 15 avec les autres mots de la leçon (échéance la plus proche d'abord) : jamais vide.
+- Leçons incluses dans la sauvegarde (champ `lessons`, absent = anciennes sauvegardes, leçons actuelles conservées).
 
 ## Architecture cible
 
@@ -86,10 +90,10 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 5. Leçons importées
 
-- [ ] docs/lesson.schema.json + docs/lesson-format.md (consigne prête pour le LLM)
-- [ ] src/lib/lesson.ts (validation) + tests
-- [ ] Lessons.svelte : import, liste, suppression, session restreinte
-- [ ] Leçon exemple dans docs/
+- [x] docs/lesson.schema.json + docs/lesson-format.md (consigne prête pour le LLM)
+- [x] src/lib/lesson.ts (validation) + tests
+- [x] Lessons.svelte : import, liste, suppression, session restreinte
+- [x] Leçon exemple dans docs/
 
 ### 6. Traductions FR
 
@@ -129,3 +133,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Vérif navigateur (Chrome desktop) : bascule FR/EN de tous les libellés + `<html lang>` ; niveau HSK 3 → HSK1–2 pleins (1 242 cartes auto), étape en cours HSK3 ; retour HSK 1 → 0 carte ; import fichier invalide → erreur, fichier valide → progression + réglages restaurés, carte malformée écartée. Export : contenu couvert par tests, téléchargement non déclenché en navigateur.
   Décisions : import = remplacement (restauration), pas de fusion ni de confirmation ; changement de niveau appliqué par App (`applyStartLevel`), Settings n'émet que des réglages ; libellés passés en prop `t` (pas de contexte) ; sauvegarde versionnée, version inconnue refusée.
   Points ouverts : vérif téléphone de l'étape 3 toujours ouverte ; téléchargement d'export à tester sur mobile (étape 7).
+- 2026-11-30 — Étape 5 (Leçons importées). Fait : `docs/lesson.schema.json` (JSON Schema 2020-12), `docs/lesson-format.md` (format, comportement, consigne prête à coller pour le LLM), `docs/lesson-example.json` (16 mots, famille, dont 姥姥 HSK 7–9 et 全家福 hors HSK) ; `src/lib/lesson.ts` (`parseLesson` frontière, `parseLessons` stockage, `lessonWords` appariement HSK) ; `pickLessonWords` (session.ts) ; store : `loadLessons`/`saveLessons`, sauvegarde `{version:1, progress, settings, lessons}` (type `Backup`) ; `meaning` replie sur l'autre langue ; `Lessons.svelte` (import fichier, liste, Réviser, Supprimer) ; bouton « Leçons » sur l'accueil. 53 tests, couverture 100 % lignes ; le test lit `docs/lesson-example.json` (exemple tenu valide). `npm run check` vert.
+  Vérif navigateur (Chrome desktop, fichiers injectés par script) : JSON cassé → erreur ; leçon avec 2 mots invalides → « 16 mots, 2 mots invalides ignorés » ; réimport / deux leçons / suppression ; Réviser → 15 puzzles, tous des mots de la leçon, cartes enregistrées sous les clés HSK (`女儿|nǚ'ér`). Alignement des boutons de la liste corrigé.
+  Décisions : voir « Décisions » (format v1, appariement, session complétée, sauvegarde). Pas d'ajv : le schema sert au LLM, `parseLesson` fait foi. Suppression sans confirmation (la progression reste).
+  Écarts : `isStringArray` exporté de hsk.ts (réutilisé) ; `serializeBackup` prend un objet `Backup`.
+  Points ouverts : export/import avec leçons couvert par tests, non rejoué en navigateur ; vérif téléphone (étape 3) toujours ouverte ; mots hors HSK (niveau 0) ont des distracteurs pris d'abord parmi les autres mots hors HSK des leçons.

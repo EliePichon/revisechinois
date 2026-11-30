@@ -119,3 +119,24 @@ select {
 .field small {
   color: #888;
 }
+.lessons {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.lessons li {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+}
+.lessons .title {
+  font-weight: 600;
+}
+.lessons small {
+  text-align: right;
+}
+.lessons button {
+  margin: 0;
+}

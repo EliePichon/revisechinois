@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPuzzles, currentStep, distractors, levelStats, pickWords, type Puzzle } from './session.ts';
+import {
+  buildPuzzles,
+  currentStep,
+  distractors,
+  levelStats,
+  pickLessonWords,
+  pickWords,
+  type Puzzle,
+} from './session.ts';
 import { type Card, type Progress, type Word, wordKey } from './srs.ts';
 
 const NOW = 1_000_000_000_000;
@@ -136,5 +144,25 @@ describe('levelStats', () => {
       { level: 1, total: 3, learned: 2 },
       { level: 2, total: 2, learned: 0 },
     ]);
+  });
+});
+
+describe('pickLessonWords', () => {
+  const lesson = level(0, 20);
+  const notDue = (words: readonly Word[], due: number): Progress =>
+    Object.fromEntries(words.map((w) => [wordKey(w), card(8, due)]));
+
+  it('tops up with not-due review words, soonest due first, up to 15', () => {
+    const progress = { ...notDue(lesson, NOW + 10), ...notDue(lesson.slice(7, 9), NOW + 1) };
+    expect(pickWords(lesson, progress, NOW)).toEqual([]);
+    const picked = pickLessonWords(lesson, progress, NOW);
+    expect(picked).toHaveLength(15);
+    expect(picked.slice(0, 2)).toEqual(lesson.slice(7, 9));
+  });
+
+  it('keeps the usual pick first', () => {
+    const picked = pickLessonWords(lesson, notDue(lesson.slice(5), NOW + 10), NOW);
+    expect(picked.slice(0, 5)).toEqual(lesson.slice(0, 5));
+    expect(new Set(picked).size).toBe(15);
   });
 });

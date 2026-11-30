@@ -13,9 +13,10 @@ export function isLang(value: unknown): value is Lang {
 
 export const levelName = (l: number): string => (l === 7 ? 'HSK 7–9' : `HSK ${String(l)}`);
 
-/** First two senses, in `lang` when available, English otherwise. */
+/** First two senses, in `lang` when available, the other language otherwise (lessons may carry only one). */
 export function meaning(word: Word, lang: Lang): string {
-  const senses = lang === 'fr' && word.fr?.length ? word.fr : word.en;
+  const [wanted, other] = lang === 'fr' ? [word.fr, word.en] : [word.en, word.fr];
+  const senses = wanted?.length ? wanted : (other ?? []);
   return senses.slice(0, 2).join(' ; ');
 }
 
@@ -41,6 +42,14 @@ export interface Messages {
   importProgress: string;
   imported: (count: number) => string;
   importFailed: string;
+  lessons: string;
+  importLesson: string;
+  lessonImported: (count: number, skipped: number) => string;
+  lessonInvalid: string;
+  noLessons: string;
+  wordCount: (count: number) => string;
+  study: string;
+  remove: string;
 }
 
 export const messages: Record<Lang, Messages> = {
@@ -66,6 +75,17 @@ export const messages: Record<Lang, Messages> = {
     importProgress: 'Importer une sauvegarde',
     imported: (n) => `Sauvegarde importée : ${String(n)} mot${n > 1 ? 's' : ''}.`,
     importFailed: 'Fichier de sauvegarde invalide.',
+    lessons: 'Leçons',
+    importLesson: 'Importer une leçon',
+    lessonImported: (n, s) => {
+      const skipped = s > 1 ? `, ${String(s)} mots invalides ignorés` : ', 1 mot invalide ignoré';
+      return `Leçon importée : ${String(n)} mot${n > 1 ? 's' : ''}${s > 0 ? skipped : ''}.`;
+    },
+    lessonInvalid: 'Fichier de leçon invalide (voir docs/lesson-format.md).',
+    noLessons: 'Aucune leçon importée.',
+    wordCount: (n) => `${String(n)} mot${n > 1 ? 's' : ''}`,
+    study: 'Réviser',
+    remove: 'Supprimer',
   },
   en: {
     langName: 'English',
@@ -89,5 +109,15 @@ export const messages: Record<Lang, Messages> = {
     importProgress: 'Import a backup',
     imported: (n) => `Backup imported: ${String(n)} word${n === 1 ? '' : 's'}.`,
     importFailed: 'Invalid backup file.',
+    lessons: 'Lessons',
+    importLesson: 'Import a lesson',
+    lessonImported: (n, s) =>
+      `Lesson imported: ${String(n)} word${n === 1 ? '' : 's'}` +
+      (s > 0 ? `, ${String(s)} skipped (invalid).` : '.'),
+    lessonInvalid: 'Invalid lesson file (see docs/lesson-format.md).',
+    noLessons: 'No lessons imported yet.',
+    wordCount: (n) => `${String(n)} word${n === 1 ? '' : 's'}`,
+    study: 'Review',
+    remove: 'Delete',
   },
 };

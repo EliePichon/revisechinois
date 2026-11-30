@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "title": "Leçon 3 — La famille",
+  "words": [
+    { "h": "家", "p": "jiā", "fr": ["famille", "maison"], "en": ["family", "home"] },
+    {
+      "h": "口",
+      "p": "kǒu",
+      "fr": ["(classificateur des membres d'une famille)"],
+      "en": ["(measure word for family members)"]
+    },
+    { "h": "爸爸", "p": "bàba", "fr": ["papa"], "en": ["dad"] },
+    { "h": "妈妈", "p": "māma", "fr": ["maman"], "en": ["mum"] },
+    { "h": "哥哥", "p": "gēge", "fr": ["grand frère"], "en": ["older brother"] },
+    { "h": "姐姐", "p": "jiějie", "fr": ["grande sœur"], "en": ["older sister"] },
+    { "h": "弟弟", "p": "dìdi", "fr": ["petit frère"], "en": ["younger brother"] },
+    { "h": "妹妹", "p": "mèimei", "fr": ["petite sœur"], "en": ["younger sister"] },
+    { "h": "爷爷", "p": "yéye", "fr": ["grand-père (paternel)"], "en": ["grandfather (paternal)"] },
+    { "h": "奶奶", "p": "nǎinai", "fr": ["grand-mère (paternelle)"], "en": ["grandmother (paternal)"] },
+    { "h": "姥姥", "p": "lǎolao", "fr": ["grand-mère (maternelle)"], "en": ["grandmother (maternal)"] },
+    { "h": "女儿", "p": "nǚ'ér", "fr": ["fille (enfant)"], "en": ["daughter"] },
+    { "h": "儿子", "p": "érzi", "fr": ["fils"], "en": ["son"] },
+    { "h": "照片", "p": "zhàopiàn", "fr": ["photo"], "en": ["photo"] },
+    { "h": "一共", "p": "yīgòng", "fr": ["en tout"], "en": ["altogether"] },
+    { "h": "全家福", "p": "quánjiāfú", "fr": ["photo de famille"], "en": ["family photo"] }
+  ]
+}

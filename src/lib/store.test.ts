@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  loadLessons,
   loadProgress,
   loadSettings,
   parseBackup,
   parseProgress,
   parseSettings,
+  saveLessons,
   saveProgress,
   saveSettings,
   serializeBackup,
@@ -49,9 +51,16 @@ describe('parseSettings', () => {
 describe('backup', () => {
   const settings = { lang: 'en' as const, startLevel: 2 };
 
-  it('round-trips progress and settings', () => {
-    const text = serializeBackup({ 'a|a': good }, settings);
-    expect(parseBackup(text, 'fr')).toEqual({ progress: { 'a|a': good }, settings });
+  const lessons = [{ title: 'L', words: [{ h: '你', p: 'nǐ', en: ['you'] }] }];
+
+  it('round-trips progress, settings and lessons', () => {
+    const backup = { progress: { 'a|a': good }, settings, lessons };
+    expect(parseBackup(serializeBackup(backup), 'fr')).toEqual(backup);
+  });
+
+  it('leaves lessons undefined in backups made before lessons existed', () => {
+    const text = JSON.stringify({ version: 1, progress: {}, settings });
+    expect(parseBackup(text, 'fr')?.lessons).toBeUndefined();
   });
 
   it('rejects invalid JSON, other versions and non-objects', () => {
@@ -62,7 +71,12 @@ describe('backup', () => {
 
   it('sanitizes the content of a valid backup', () => {
     const text = JSON.stringify({ version: 1, progress: { x: { box: 99 } } });
-    expect(parseBackup(text, 'fr')).toEqual({ progress: {}, settings: { lang: 'fr', startLevel: 1 } });
+    expect(parseBackup(text, 'fr')).toEqual({
+      progress: {},
+      settings: { lang: 'fr', startLevel: 1 },
+      lessons: undefined,
+    });
+    expect(parseBackup(JSON.stringify({ version: 1, lessons: 'x' }), 'fr')?.lessons).toEqual([]);
   });
 });
 
@@ -94,5 +108,12 @@ describe('load/save', () => {
     expect(loadSettings('en')).toEqual({ lang: 'en', startLevel: 1 });
     saveSettings({ lang: 'fr', startLevel: 4 });
     expect(loadSettings('en')).toEqual({ lang: 'fr', startLevel: 4 });
+  });
+
+  it('round-trips lessons, empty when absent', () => {
+    expect(loadLessons()).toEqual([]);
+    const lessons = [{ title: 'L', words: [{ h: '你', p: 'nǐ', fr: ['tu'] }] }];
+    saveLessons(lessons);
+    expect(loadLessons()).toEqual(lessons);
   });
 });

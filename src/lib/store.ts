@@ -1,8 +1,10 @@
 import { isLang, type Lang } from './i18n.ts';
+import { type Lesson, parseLessons } from './lesson.ts';
 import { type Card, MAX_BOX, MAX_LEVEL, type Progress } from './srs.ts';
 
 const PROGRESS_KEY = 'revisechinois.progress.v1';
 const SETTINGS_KEY = 'revisechinois.settings.v1';
+const LESSONS_KEY = 'revisechinois.lessons.v1';
 const BACKUP_VERSION = 1;
 
 function isCard(value: unknown): value is Card {
@@ -67,18 +69,34 @@ export function saveSettings(settings: Settings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
-export function serializeBackup(progress: Progress, settings: Settings): string {
-  return JSON.stringify({ version: BACKUP_VERSION, progress, settings });
+export function loadLessons(): Lesson[] {
+  return parseLessons(readJson(localStorage.getItem(LESSONS_KEY)));
+}
+
+export function saveLessons(lessons: Lesson[]): void {
+  localStorage.setItem(LESSONS_KEY, JSON.stringify(lessons));
+}
+
+export interface Backup {
+  progress: Progress;
+  settings: Settings;
+  /** undefined for backups made before lessons existed: current lessons are kept */
+  lessons: Lesson[] | undefined;
+}
+
+export function serializeBackup(backup: Backup): string {
+  return JSON.stringify({ version: BACKUP_VERSION, ...backup });
 }
 
 /** Trust boundary (user-supplied file): undefined if not a backup of this app. */
-export function parseBackup(
-  text: string,
-  fallbackLang: Lang,
-): { progress: Progress; settings: Settings } | undefined {
+export function parseBackup(text: string, fallbackLang: Lang): Backup | undefined {
   const data = readJson(text);
   if (typeof data !== 'object' || data === null) return undefined;
-  const { version, progress, settings } = data as Record<string, unknown>;
+  const { version, progress, settings, lessons } = data as Record<string, unknown>;
   if (version !== BACKUP_VERSION) return undefined;
-  return { progress: parseProgress(progress), settings: parseSettings(settings, fallbackLang) };
+  return {
+    progress: parseProgress(progress),
+    settings: parseSettings(settings, fallbackLang),
+    lessons: lessons === undefined ? undefined : parseLessons(lessons),
+  };
 }
