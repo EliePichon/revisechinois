@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPuzzles, currentStep, distractors, pickWords, type Puzzle } from './session.ts';
+import { buildPuzzles, currentStep, distractors, levelStats, pickWords, type Puzzle } from './session.ts';
 import { type Card, type Progress, type Word, wordKey } from './srs.ts';
 
 const NOW = 1_000_000_000_000;
@@ -56,6 +56,13 @@ describe('pickWords', () => {
     expect(picked.slice(0, 3)).toEqual([b, a, c]);
     expect(picked).not.toContain(d);
     expect(picked).toEqual([b, a, c, ...l1.slice(4, 10)]);
+  });
+
+  it('keeps typing words (box 4-5) of a finished step after the next step opens', () => {
+    const done = l1.slice(0, 10);
+    const picked = pickWords(l1, withBox(done, 4), NOW);
+    expect(picked.slice(0, 10)).toEqual(done);
+    expect(picked.slice(10)).toEqual(l1.slice(10, 15));
   });
 
   it('caps the session at 15 words', () => {
@@ -117,5 +124,17 @@ describe('buildPuzzles', () => {
     const progress = { [wordKey(a)]: card(4), [wordKey(b)]: card(8), [wordKey(c)]: card(9) };
     const ps = buildPuzzles([a, b, c], { progress, pool: l1, rng: seq([0.3, 0.7, 0.9]) });
     expect(kinds(ps)).toEqual(['mcq-p2h', 'type', 'type']);
+  });
+});
+
+describe('levelStats', () => {
+  it('counts words and learned (box >= 4) per level, sorted', () => {
+    const l1 = level(1, 3);
+    const l2 = level(2, 2);
+    const progress = { ...withBox(l1.slice(0, 2), 4), ...withBox(l2, 3) };
+    expect(levelStats([...l2, ...l1], progress)).toEqual([
+      { level: 1, total: 3, learned: 2 },
+      { level: 2, total: 2, learned: 0 },
+    ]);
   });
 });

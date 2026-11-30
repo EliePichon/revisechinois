@@ -12,7 +12,7 @@ type Rng = () => number;
 
 export type Puzzle =
   | { kind: 'mcq'; dir: 'h2p' | 'p2h'; word: Word; choices: Word[] }
-  | { kind: 'pairs'; words: Word[] }
+  | { kind: 'pairs'; words: Word[]; right: Word[] }
   | { kind: 'type'; word: Word };
 
 function shuffle<T>(items: readonly T[], rng: Rng): T[] {
@@ -44,7 +44,25 @@ export function currentStep(words: readonly Word[], progress: Progress): Word[] 
   return steps(words).find((block) => block.some(learning)) ?? [];
 }
 
-/** Due reviews first, then current step words in progress, then its new words. */
+export interface LevelStat {
+  level: number;
+  total: number;
+  learned: number;
+}
+
+/** Per HSK level: word count and words at LEARNED_BOX or above. */
+export function levelStats(words: readonly Word[], progress: Progress): LevelStat[] {
+  const stats = new Map<number, LevelStat>();
+  for (const w of words) {
+    const stat = stats.get(w.l) ?? { level: w.l, total: 0, learned: 0 };
+    stat.total++;
+    if ((progress[wordKey(w)]?.box ?? 0) >= LEARNED_BOX) stat.learned++;
+    stats.set(w.l, stat);
+  }
+  return [...stats.values()].sort((a, b) => a.level - b.level);
+}
+
+/** Due reviews first, then words in progress (boxes 1-5), then the current step's new words. */
 export function pickWords(words: readonly Word[], progress: Progress, now: number): Word[] {
   const dueOf = (w: Word) => progress[wordKey(w)]?.due ?? Infinity;
   const due = words
@@ -53,9 +71,9 @@ export function pickWords(words: readonly Word[], progress: Progress, now: numbe
       return card !== undefined && isDue(card, now);
     })
     .sort((a, b) => dueOf(a) - dueOf(b));
-  const step = currentStep(words, progress);
-  const started = step.filter((w) => (progress[wordKey(w)]?.box ?? REVIEW_BOX) < REVIEW_BOX);
-  const fresh = step.filter((w) => !(wordKey(w) in progress));
+  // any word still in boxes 1-5, not only the current step's: boxes 4-5 outlive their step
+  const started = words.filter((w) => (progress[wordKey(w)]?.box ?? REVIEW_BOX) < REVIEW_BOX);
+  const fresh = currentStep(words, progress).filter((w) => !(wordKey(w) in progress));
   return [...due, ...started, ...fresh].slice(0, SESSION_SIZE);
 }
 
@@ -103,7 +121,8 @@ export function buildPuzzles(
   const choice = picked.filter((w) => exercise(w) === 'choice');
   const puzzles: Puzzle[] = [];
   while (choice.length >= PAIRS_SIZE && rng() < PAIRS_CHANCE) {
-    puzzles.push({ kind: 'pairs', words: choice.splice(0, PAIRS_SIZE) });
+    const words = choice.splice(0, PAIRS_SIZE);
+    puzzles.push({ kind: 'pairs', words, right: shuffle(words, rng) });
   }
   for (const w of choice) puzzles.push(mcq(w, pool, rng));
   for (const w of picked) {

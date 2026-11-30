@@ -1,0 +1,40 @@
+<script lang="ts">
+  import type { Word } from '../lib/srs.ts';
+
+  interface Props {
+    word: Word;
+    onanswer: (correct: boolean) => void;
+  }
+  const { word, onanswer }: Props = $props();
+
+  let value = $state('');
+  let done = $state(false);
+
+  function submit(e: SubmitEvent) {
+    e.preventDefault();
+    if (done || value.trim() === '') return;
+    done = true;
+    onanswer(value.trim() === word.h);
+  }
+
+  // copy-paste would defeat the exercise: the word must be typed through a pinyin IME
+  const block = (e: Event) => {
+    e.preventDefault();
+  };
+</script>
+
+<p class="prompt hanzi" lang="zh">{word.h}</p>
+<form onsubmit={submit}>
+  <input
+    bind:value
+    lang="zh"
+    aria-label="Recopier le mot"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    disabled={done}
+    onpaste={block}
+    ondrop={block}
+  />
+  <button type="submit" disabled={done}>Valider</button>
+</form>

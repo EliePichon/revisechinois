@@ -9,6 +9,7 @@ import {
   isDue,
   MAX_BOX,
   newCard,
+  record,
   type Word,
   wordKey,
 } from './srs.ts';
@@ -91,5 +92,14 @@ describe('applyStartLevel', () => {
   it('keeps auto cards of words absent from the list', () => {
     const orphan = { 'x|x': card(MAX_BOX, true) };
     expect(applyStartLevel(orphan, words, { ...opts, level: 1 })).toEqual(orphan);
+  });
+});
+
+describe('record', () => {
+  it('creates a card for a new word, updates an existing one', () => {
+    const w = word('你', 'nǐ', 1);
+    const first = record({}, { word: w, ...ok }, NOW);
+    expect(first[wordKey(w)]?.box).toBe(2);
+    expect(record(first, { word: w, ...ok }, NOW)[wordKey(w)]?.box).toBe(3);
   });
 });

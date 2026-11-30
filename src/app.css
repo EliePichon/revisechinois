@@ -1,0 +1,106 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+  --good: #2e9e5b;
+  --bad: #d64545;
+  --accent: #3b6fd8;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+button,
+input {
+  font: inherit;
+  font-size: 1.15rem;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid #8886;
+  width: 100%;
+  box-sizing: border-box;
+}
+button {
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+}
+button.primary {
+  background: var(--accent);
+  color: white;
+  margin-top: 1rem;
+}
+.hanzi {
+  font-size: 1.6rem;
+}
+.prompt {
+  text-align: center;
+  font-size: 1.6rem;
+  margin: 1.5rem 0;
+}
+.prompt.hanzi {
+  font-size: 3rem;
+}
+.choices,
+.col,
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.good {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 20%, transparent);
+}
+.bad {
+  border-color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 20%, transparent);
+}
+.selected {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+.hint {
+  margin-top: 1rem;
+}
+.counter,
+.meaning {
+  color: #888;
+  text-align: center;
+}
+.feedback {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.feedback li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.5rem;
+  border: 1px solid;
+  border-radius: 0.5rem;
+}
+.feedback .meaning {
+  flex-basis: 100%;
+  text-align: left;
+}
+.level {
+  display: grid;
+  grid-template-columns: 5rem 1fr 6rem;
+  gap: 0.5rem;
+  align-items: center;
+  text-align: right;
+}
+.level progress {
+  width: 100%;
+}

@@ -73,9 +73,9 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 3. Exercices
 
-- [ ] Mcq.svelte, PairGrid.svelte, TypeIn.svelte (collage bloqué, lang="zh")
-- [ ] Session.svelte : enchaînement, feedback + traduction, indice
-- [ ] Home.svelte : progression HSK, lancer une session
+- [x] Mcq.svelte, PairGrid.svelte, TypeIn.svelte (collage bloqué, lang="zh")
+- [x] Session.svelte : enchaînement, feedback + traduction, indice
+- [x] Home.svelte : progression HSK, lancer une session
 - [ ] Vérif navigateur mobile : une étape HSK1 complète jusqu'à la saisie
 
 ### 4. Réglages
@@ -120,3 +120,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Décisions : `due` en ms epoch ; boîtes 1–5 dues immédiatement ; étape courante calculée (blocs fixes de 10 par niveau, ordre fréquence), aucun état stocké ; grille de paires si ≥ 5 mots en boîte 1–3, probabilité 1/4 par grille ; révision (boîte ≥ 6) : saisie ou QCM à 50 % ; indice + bonne réponse = boîte inchangée, indice + erreur = −1 ; distracteurs : même niveau + longueur → même niveau → tout, score pinyin sans tons identique (2) > même initiale (1), hanzi et pinyin distincts entre choix ; niveau de départ réversible conserve les cartes revues, cartes auto de mots hors liste conservées ; rng/now injectés.
   Écarts : libellés `.js`/`.mjs` du plan corrigés en `.ts` ; store testé (seuil de couverture) avec localStorage simulé via `vi.stubGlobal`.
   Points ouverts : validation des JSON HSK au chargement → étape 3 ; `passWithNoTests` retiré de vitest.config.ts (accord utilisateur ; durcissement) ; heuristique de proximité pinyin simple (`ponytail:` dans session.ts).
+- 2026-11-30 — Étape 3 (Exercices). Fait : `src/lib/hsk.ts` (`parseWords`, frontière des JSON HSK), `record` (srs.ts), `levelStats` (session.ts) + tests ; composants `Mcq`, `PairGrid`, `TypeIn` (lang="zh", paste/drop bloqués), `Session` (indice = traduction + `hinted`, feedback ✓/✗ hanzi/pinyin/EN, résumé), `Home` (étape en cours, barres par niveau), `App.svelte` réécrit (charge hsk1–7 en parallèle, bascule Home/Session, sauvegarde à chaque réponse) ; `src/app.css` minimal mobile ; `index.html` lang="fr". 29 tests, couverture 100 % lignes. `npm run check` vert.
+  Vérif navigateur (Chrome desktop, fenêtre étroite non appliquée) : QCM, grille de paires, saisie, indice, feedback, boîtes après réponse (erreur −1, indice tenu, succès +1), progression conservée au rechargement. Collage/dépôt : `defaultPrevented` vérifié par événements synthétiques.
+  Bug corrigé (moteur étape 2) : une fois une étape entière en boîte ≥ 4, `currentStep` passait à la suivante et `pickWords` ne reprenait plus les mots en boîtes 4–5 → saisie jamais proposée. `pickWords` prend désormais tous les mots en boîtes 1–5 (test de régression d'abord).
+  Décisions : puzzle `pairs` porte `right` (colonne pinyin mélangée par le rng injecté) ; rng = `crypto.getRandomValues` (sonarjs/pseudo-random) ; `record(progress, {word, correct, hinted}, now)` (max-params 3) ; pas d'indice dans la grille (traductions au feedback) ; 7 fichiers chargés au démarrage ; libellés FR en dur jusqu'à l'étape 4.
+  Points ouverts : vérif sur vrai téléphone (IME chinois, viewport) non faite → case laissée ouverte (`npm run dev -- --host`) ; pas de bouton « quitter » en cours de session ; sens EN parfois longs (2 premiers affichés).

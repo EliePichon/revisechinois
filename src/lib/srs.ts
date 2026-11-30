@@ -31,11 +31,21 @@ export function newCard(now: number): Card {
   return { box: 1, due: now, auto: false };
 }
 
-export function answer(card: Card, result: { correct: boolean; hinted: boolean }, now: number): Card {
+export interface Result {
+  correct: boolean;
+  hinted: boolean;
+}
+
+export function answer(card: Card, result: Result, now: number): Card {
   let box = card.box;
   if (!result.correct) box = Math.max(1, box - 1);
   else if (!result.hinted) box = Math.min(MAX_BOX, box + 1);
   return { box, due: dueFor(box, now), auto: false };
+}
+
+export function record(progress: Progress, outcome: Result & { word: Word }, now: number): Progress {
+  const key = wordKey(outcome.word);
+  return { ...progress, [key]: answer(progress[key] ?? newCard(now), outcome, now) };
 }
 
 export type Exercise = 'choice' | 'type' | 'review';
