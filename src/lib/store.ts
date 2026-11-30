@@ -1,6 +1,9 @@
-import { type Card, MAX_BOX, type Progress } from './srs.ts';
+import { isLang, type Lang } from './i18n.ts';
+import { type Card, MAX_BOX, MAX_LEVEL, type Progress } from './srs.ts';
 
 const PROGRESS_KEY = 'revisechinois.progress.v1';
+const SETTINGS_KEY = 'revisechinois.settings.v1';
+const BACKUP_VERSION = 1;
 
 function isCard(value: unknown): value is Card {
   if (typeof value !== 'object' || value === null) return false;
@@ -21,16 +24,61 @@ export function parseProgress(data: unknown): Progress {
   return Object.fromEntries(cards.map(([key, c]) => [key, { box: c.box, due: c.due, auto: c.auto }]));
 }
 
-export function loadProgress(): Progress {
-  const raw = localStorage.getItem(PROGRESS_KEY);
-  if (raw === null) return {};
+function readJson(text: string | null): unknown {
+  if (text === null) return undefined;
   try {
-    return parseProgress(JSON.parse(raw));
+    return JSON.parse(text);
   } catch {
-    return {};
+    return undefined;
   }
+}
+
+export function loadProgress(): Progress {
+  return parseProgress(readJson(localStorage.getItem(PROGRESS_KEY)));
 }
 
 export function saveProgress(progress: Progress): void {
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+}
+
+export interface Settings {
+  lang: Lang;
+  startLevel: number;
+}
+
+/** Trust boundary: invalid fields fall back to defaults. */
+export function parseSettings(data: unknown, fallbackLang: Lang): Settings {
+  const { lang, startLevel } = (typeof data === 'object' && data !== null ? data : {}) as Record<
+    string,
+    unknown
+  >;
+  const level = Number.isInteger(startLevel) ? (startLevel as number) : 0;
+  return {
+    lang: isLang(lang) ? lang : fallbackLang,
+    startLevel: level >= 1 && level <= MAX_LEVEL ? level : 1,
+  };
+}
+
+export function loadSettings(fallbackLang: Lang): Settings {
+  return parseSettings(readJson(localStorage.getItem(SETTINGS_KEY)), fallbackLang);
+}
+
+export function saveSettings(settings: Settings): void {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+}
+
+export function serializeBackup(progress: Progress, settings: Settings): string {
+  return JSON.stringify({ version: BACKUP_VERSION, progress, settings });
+}
+
+/** Trust boundary (user-supplied file): undefined if not a backup of this app. */
+export function parseBackup(
+  text: string,
+  fallbackLang: Lang,
+): { progress: Progress; settings: Settings } | undefined {
+  const data = readJson(text);
+  if (typeof data !== 'object' || data === null) return undefined;
+  const { version, progress, settings } = data as Record<string, unknown>;
+  if (version !== BACKUP_VERSION) return undefined;
+  return { progress: parseProgress(progress), settings: parseSettings(settings, fallbackLang) };
 }

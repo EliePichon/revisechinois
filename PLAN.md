@@ -80,9 +80,9 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 4. Réglages
 
-- [ ] i18n.ts, choix FR/EN
-- [ ] Niveau de départ (réversible)
-- [ ] Export / import de la progression
+- [x] i18n.ts, choix FR/EN
+- [x] Niveau de départ (réversible)
+- [x] Export / import de la progression
 
 ### 5. Leçons importées
 
@@ -125,3 +125,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Bug corrigé (moteur étape 2) : une fois une étape entière en boîte ≥ 4, `currentStep` passait à la suivante et `pickWords` ne reprenait plus les mots en boîtes 4–5 → saisie jamais proposée. `pickWords` prend désormais tous les mots en boîtes 1–5 (test de régression d'abord).
   Décisions : puzzle `pairs` porte `right` (colonne pinyin mélangée par le rng injecté) ; rng = `crypto.getRandomValues` (sonarjs/pseudo-random) ; `record(progress, {word, correct, hinted}, now)` (max-params 3) ; pas d'indice dans la grille (traductions au feedback) ; 7 fichiers chargés au démarrage ; libellés FR en dur jusqu'à l'étape 4.
   Points ouverts : vérif sur vrai téléphone (IME chinois, viewport) non faite → case laissée ouverte (`npm run dev -- --host`) ; pas de bouton « quitter » en cours de session ; sens EN parfois longs (2 premiers affichés).
+- 2026-11-30 — Étape 4 (Réglages). Fait : `src/lib/i18n.ts` (`Lang`, `detectLang`, catalogue `messages` FR/EN typé, `meaning` FR → repli EN, `levelName`) ; `Word.fr?` + `parseWords` accepte `fr` optionnel (étape 6 = données seules) ; `store.ts` : `Settings {lang, startLevel}` (`parseSettings` frontière, `loadSettings`/`saveSettings`), sauvegarde `serializeBackup`/`parseBackup` (`{version:1, progress, settings}`) ; `Settings.svelte` (langue, niveau de départ, export fichier, import) ; App : vues home/session/settings, `<html lang>` suit la langue ; tous les libellés via `t`. `MAX_LEVEL` exporté de srs.ts (hsk, store, App). 44 tests, couverture 100 % lignes. `npm run check` vert.
+  Vérif navigateur (Chrome desktop) : bascule FR/EN de tous les libellés + `<html lang>` ; niveau HSK 3 → HSK1–2 pleins (1 242 cartes auto), étape en cours HSK3 ; retour HSK 1 → 0 carte ; import fichier invalide → erreur, fichier valide → progression + réglages restaurés, carte malformée écartée. Export : contenu couvert par tests, téléchargement non déclenché en navigateur.
+  Décisions : import = remplacement (restauration), pas de fusion ni de confirmation ; changement de niveau appliqué par App (`applyStartLevel`), Settings n'émet que des réglages ; libellés passés en prop `t` (pas de contexte) ; sauvegarde versionnée, version inconnue refusée.
+  Points ouverts : vérif téléphone de l'étape 3 toujours ouverte ; téléchargement d'export à tester sur mobile (étape 7).

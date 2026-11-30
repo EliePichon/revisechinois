@@ -3,6 +3,7 @@ export interface Word {
   p: string;
   l: number;
   en: string[];
+  fr?: string[];
 }
 
 export interface Card {
@@ -14,6 +15,8 @@ export interface Card {
 export type Progress = Record<string, Card>;
 
 export const MAX_BOX = 11;
+/** HSK 3.0 levels 1–6, plus the 7–9 band stored as 7. */
+export const MAX_LEVEL = 7;
 export const DAY_MS = 86_400_000;
 const INTERVALS_DAYS = [1, 3, 7, 21, 60, 180];
 const FIRST_REVIEW_BOX = 6;

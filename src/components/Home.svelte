@@ -1,31 +1,33 @@
 <script lang="ts">
+  import { levelName, type Messages } from '../lib/i18n.ts';
   import { currentStep, levelStats } from '../lib/session.ts';
   import type { Progress, Word } from '../lib/srs.ts';
 
   interface Props {
+    t: Messages;
     words: Word[];
     progress: Progress;
     onstart: () => void;
+    onsettings: () => void;
   }
-  const { words, progress, onstart }: Props = $props();
+  const { t, words, progress, onstart, onsettings }: Props = $props();
 
   const stats = $derived(levelStats(words, progress));
   const step = $derived(currentStep(words, progress));
-  const levelName = (l: number) => (l === 7 ? 'HSK 7–9' : `HSK ${String(l)}`);
 </script>
 
 <h1>ReviseChinois</h1>
 
 {#if step[0]}
   <section>
-    <h2>Étape en cours · {levelName(step[0].l)}</h2>
+    <h2>{t.currentStep} · {levelName(step[0].l)}</h2>
     <p class="step hanzi" lang="zh">{step.map((w) => w.h).join(' ')}</p>
   </section>
 {/if}
-<button class="primary" onclick={onstart}>Commencer</button>
+<button class="primary" onclick={onstart}>{t.start}</button>
 
 <section>
-  <h2>Progression</h2>
+  <h2>{t.progress}</h2>
   {#each stats as s (s.level)}
     <label class="level">
       <span>{levelName(s.level)}</span>
@@ -34,3 +36,5 @@
     </label>
   {/each}
 </section>
+
+<button class="secondary" onclick={onsettings}>{t.settings}</button>

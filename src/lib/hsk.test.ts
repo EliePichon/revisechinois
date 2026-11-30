@@ -6,7 +6,8 @@ const good = { h: '你', p: 'nǐ', l: 1, en: ['you'] };
 
 describe('parseWords', () => {
   it('keeps valid words, strips extra fields', () => {
-    expect(parseWords([{ ...good, fr: ['tu'] }])).toEqual([good]);
+    expect(parseWords([{ ...good, x: 1 }])).toEqual([good]);
+    expect(parseWords([{ ...good, fr: ['tu'] }])).toEqual([{ ...good, fr: ['tu'] }]);
   });
 
   it('drops malformed entries and non-array input', () => {
@@ -18,6 +19,7 @@ describe('parseWords', () => {
       { ...good, l: 1.5 },
       { ...good, en: 'you' },
       { ...good, en: [1] },
+      { ...good, fr: 'tu' },
       null,
     ];
     expect(parseWords(bad)).toEqual([]);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { type Lang, meaning, type Messages } from '../lib/i18n.ts';
   import type { Puzzle } from '../lib/session.ts';
   import { type Progress, record, type Word } from '../lib/srs.ts';
   import Mcq from './Mcq.svelte';
@@ -6,12 +7,14 @@
   import TypeIn from './TypeIn.svelte';
 
   interface Props {
+    t: Messages;
+    lang: Lang;
     puzzles: Puzzle[];
     progress: Progress;
     onprogress: (progress: Progress) => void;
     ondone: () => void;
   }
-  const { puzzles, progress, onprogress, ondone }: Props = $props();
+  const { t, lang, puzzles, progress, onprogress, ondone }: Props = $props();
 
   type Outcome = { word: Word; correct: boolean }[];
 
@@ -20,7 +23,7 @@
   let outcome = $state<Outcome | undefined>();
   let score = $state({ correct: 0, total: 0 });
   const puzzle = $derived(puzzles[index]);
-  const translation = (w: Word) => w.en.slice(0, 2).join(' ; ');
+  const translation = (w: Word) => meaning(w, lang);
 
   function settle(results: Outcome) {
     let next = progress;
@@ -52,7 +55,7 @@
     {:else if puzzle.kind === 'pairs'}
       <PairGrid words={puzzle.words} right={puzzle.right} onanswer={settle} />
     {:else}
-      <TypeIn word={puzzle.word} onanswer={single(puzzle.word)} />
+      <TypeIn {t} word={puzzle.word} onanswer={single(puzzle.word)} />
     {/if}
   {/key}
 
@@ -67,7 +70,7 @@
         </li>
       {/each}
     </ul>
-    <button class="primary" onclick={advance}>Continuer</button>
+    <button class="primary" onclick={advance}>{t.next}</button>
   {:else if puzzle.kind !== 'pairs'}
     {#if hinted}
       <p class="meaning">{translation(puzzle.word)}</p>
@@ -78,11 +81,11 @@
           hinted = true;
         }}
       >
-        Indice
+        {t.hint}
       </button>
     {/if}
   {/if}
 {:else}
-  <p class="summary">Session terminée : {score.correct} / {score.total} bonnes réponses.</p>
-  <button class="primary" onclick={ondone}>Retour</button>
+  <p class="summary">{t.summary(score.correct, score.total)}</p>
+  <button class="primary" onclick={ondone}>{t.back}</button>
 {/if}

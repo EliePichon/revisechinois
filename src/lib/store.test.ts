@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { loadProgress, parseProgress, saveProgress } from './store.ts';
+import {
+  loadProgress,
+  loadSettings,
+  parseBackup,
+  parseProgress,
+  parseSettings,
+  saveProgress,
+  saveSettings,
+  serializeBackup,
+} from './store.ts';
 
 const good = { box: 3, due: 5, auto: false };
 
@@ -22,6 +31,38 @@ describe('parseProgress', () => {
     expect(parseProgress([good])).toEqual({});
     expect(parseProgress(null)).toEqual({});
     expect(parseProgress('x')).toEqual({});
+  });
+});
+
+describe('parseSettings', () => {
+  it('keeps valid settings', () => {
+    expect(parseSettings({ lang: 'en', startLevel: 3 }, 'fr')).toEqual({ lang: 'en', startLevel: 3 });
+  });
+
+  it('falls back field by field', () => {
+    expect(parseSettings({ lang: 'de', startLevel: 8 }, 'fr')).toEqual({ lang: 'fr', startLevel: 1 });
+    expect(parseSettings({ startLevel: 2.5 }, 'en')).toEqual({ lang: 'en', startLevel: 1 });
+    expect(parseSettings(null, 'en')).toEqual({ lang: 'en', startLevel: 1 });
+  });
+});
+
+describe('backup', () => {
+  const settings = { lang: 'en' as const, startLevel: 2 };
+
+  it('round-trips progress and settings', () => {
+    const text = serializeBackup({ 'a|a': good }, settings);
+    expect(parseBackup(text, 'fr')).toEqual({ progress: { 'a|a': good }, settings });
+  });
+
+  it('rejects invalid JSON, other versions and non-objects', () => {
+    expect(parseBackup('{oops', 'fr')).toBeUndefined();
+    expect(parseBackup('{"version":2,"progress":{}}', 'fr')).toBeUndefined();
+    expect(parseBackup('null', 'fr')).toBeUndefined();
+  });
+
+  it('sanitizes the content of a valid backup', () => {
+    const text = JSON.stringify({ version: 1, progress: { x: { box: 99 } } });
+    expect(parseBackup(text, 'fr')).toEqual({ progress: {}, settings: { lang: 'fr', startLevel: 1 } });
   });
 });
 
@@ -47,5 +88,11 @@ describe('load/save', () => {
   it('returns empty progress on corrupted JSON', () => {
     data.set('revisechinois.progress.v1', '{oops');
     expect(loadProgress()).toEqual({});
+  });
+
+  it('round-trips settings, defaults when absent', () => {
+    expect(loadSettings('en')).toEqual({ lang: 'en', startLevel: 1 });
+    saveSettings({ lang: 'fr', startLevel: 4 });
+    expect(loadSettings('en')).toEqual({ lang: 'fr', startLevel: 4 });
   });
 });

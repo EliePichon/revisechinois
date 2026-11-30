@@ -1,11 +1,13 @@
 <script lang="ts">
+  import type { Messages } from '../lib/i18n.ts';
   import type { Word } from '../lib/srs.ts';
 
   interface Props {
+    t: Messages;
     word: Word;
     onanswer: (correct: boolean) => void;
   }
-  const { word, onanswer }: Props = $props();
+  const { t, word, onanswer }: Props = $props();
 
   let value = $state('');
   let done = $state(false);
@@ -28,7 +30,7 @@
   <input
     bind:value
     lang="zh"
-    aria-label="Recopier le mot"
+    aria-label={t.typeWord}
     autocomplete="off"
     autocapitalize="off"
     spellcheck="false"
@@ -36,5 +38,5 @@
     onpaste={block}
     ondrop={block}
   />
-  <button type="submit" disabled={done}>Valider</button>
+  <button type="submit" disabled={done}>{t.submit}</button>
 </form>

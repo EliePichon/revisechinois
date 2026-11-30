@@ -104,3 +104,18 @@ form {
 .level progress {
   width: 100%;
 }
+button.secondary {
+  margin-top: 1rem;
+}
+select {
+  font: inherit;
+  padding: 0.5rem;
+}
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin: 1rem 0;
+}
+.field small {
+  color: #888;
+}
