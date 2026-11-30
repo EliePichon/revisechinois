@@ -6,7 +6,6 @@ export default mergeConfig(
   viteConfig,
   defineConfig({
     test: {
-      passWithNoTests: true,
       coverage: {
         provider: 'v8',
         include: ['src/lib/**/*.ts'],
