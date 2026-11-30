@@ -18,7 +18,7 @@
 - SRS Leitner maison, progression partagée HSK / leçons (clé `hanzi|pinyin`).
 - Étapes de 10 mots. Niveau de départ choisi → niveaux inférieurs marqués maîtrisés (réversible).
 - Données 100 % locales (localStorage) + export/import JSON.
-- FR généré une fois par LLM (script), JSON commité.
+- FR traduit une fois par Claude Code en session (pas d'API ni de SDK), fusionné et validé par `scripts/translate-fr.ts` (`npm run merge:fr -- f.json`, entrée `{"h|p": [sens]}`), JSON commité. Gloses courtes de dictionnaire, sens principaux d'abord (1 à 4). `build-hsk.ts` conserve les `fr` existants.
 - Leçons importées : JSON + JSON Schema + doc pour le LLM.
 - Déploiement : git + GitHub Pages (Actions).
 - Leçon v1 : `{version:1, title, words:[{h,p,fr?,en?}]}`, h = 1–4 caractères Han, pinyin à diacritiques (chiffres refusés), au moins une langue. Mots invalides ignorés et comptés, doublons fusionnés. Réimport d'un même titre = remplacement.
@@ -30,7 +30,7 @@
 
 ```
 index.html, vite.config.ts (base '/revisechinois/'), vitest.config.ts (couverture)
-scripts/build-hsk.ts, scripts/translate-fr.ts
+scripts/build-hsk.ts, scripts/translate-fr.ts (fusion FR)
 public/data/hsk{1..7}.json   — [{h,p,l,en[],fr[]}] trié par fréquence
 src/lib/{srs,session,store,lesson,i18n}.ts   — logique pure testée (srs, session, lesson)
 src/components/{Home,Session,Mcq,PairGrid,TypeIn,Settings,Lessons}.svelte
@@ -97,9 +97,9 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 6. Traductions FR
 
-- [ ] scripts/translate-fr.ts (lots, idempotent ; charger le skill claude-api)
-- [ ] FR pour HSK 1–3, relecture échantillon
-- [ ] FR pour HSK 4–7
+- [x] scripts/translate-fr.ts (fusion validée, idempotente ; traduction faite en session)
+- [x] FR pour HSK 1–3, relecture échantillon
+- [x] FR pour HSK 4–7
 
 ### 7. PWA & déploiement
 
@@ -138,3 +138,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Décisions : voir « Décisions » (format v1, appariement, session complétée, sauvegarde). Pas d'ajv : le schema sert au LLM, `parseLesson` fait foi. Suppression sans confirmation (la progression reste).
   Écarts : `isStringArray` exporté de hsk.ts (réutilisé) ; `serializeBackup` prend un objet `Backup`.
   Points ouverts : export/import avec leçons couvert par tests, non rejoué en navigateur ; vérif téléphone (étape 3) toujours ouverte ; mots hors HSK (niveau 0) ont des distracteurs pris d'abord parmi les autres mots hors HSK des leçons.
+- 2026-11-30 — Étape 6 (Traductions FR). Fait : 10 543 mots traduits (HSK 1–7), 100 % avec `fr`. `scripts/translate-fr.ts` réécrit en fusion seule (`npm run merge:fr`) : clés `h|p` inconnues et tableaux vides ou non textuels refusés et comptés, espaces nettoyés, idempotent (piège vérifié : 1 accepté, 3 refusés). `build-hsk.ts` conserve désormais les `fr` existants lors d'une régénération (vérifié). `parseWords` accepte les 7 fichiers sans perte ; `meaning(…, 'fr')` affiche le FR. `npm run check` vert.
+  Écarts : première version via l'API (`@anthropic-ai/sdk`, Opus) écartée à la demande de l'utilisateur (pas de dépendance, pas d'appel API) → traduction faite par Claude Code dans la session, lots de 250 à 480 mots en fichiers temporaires (non commités), fusionnés par le script. Le SDK a été désinstallé et le lockfile restauré.
+  Décisions : gloses courtes, 1 à 4 sens par mot (la liste EN de CEDICT est souvent plus longue ; l'UI n'affiche que les 2 premiers) ; notes grammaticales en français entre parenthèses ; polyphones traduits selon leur lecture (还 hái/huán, 得 dé/de/děi, 干 gān/gàn…).
+  Relecture : échantillon de particules et de polyphones relu ; 2 corrections (假 jiǎ sans le sens « congé » de jià, 合计 héjì sans le sens de héji). Pas de relecture exhaustive du HSK 7–9 (5 187 mots).
+  Points ouverts : vérification navigateur du FR non refaite (couverte par `meaning` + test) ; erreurs ponctuelles possibles dans les gloses du HSK 7–9, corrigeables avec `merge:fr`.

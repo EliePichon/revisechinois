@@ -2,7 +2,7 @@
 // Words, pinyin, level: official HSK 3.0 list (ivankra/hsk30, MIT). Level "7-9" → 7.
 // English meanings + frequency rank: drkameleon/complete-hsk-vocabulary (MIT), matched on hanzi + pinyin.
 // `fr` is added by step 6.
-import { writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const HSK30 =
   'https://raw.githubusercontent.com/ivankra/hsk30/4ff9e3915ce87baaecd7ebe263085573a4ea3192/hsk30.csv';
@@ -93,11 +93,19 @@ for (const { h, p, l } of rows) {
 
 const sorted = [...words.values()].sort((a, b) => a.q - b.q);
 for (let l = 1; l <= 7; l++) {
-  const level = sorted.filter((w) => w.l === l).map(({ h, p, en }) => ({ h, p, l, en }));
-  writeFileSync(
-    `public/data/hsk${String(l)}.json`,
-    `[\n${level.map((w) => JSON.stringify(w)).join(',\n')}\n]\n`,
-  );
+  const file = `public/data/hsk${String(l)}.json`;
+  // keep FR from scripts/translate-fr.ts across rebuilds (generated once, costly)
+  const old = existsSync(file)
+    ? (JSON.parse(readFileSync(file, 'utf8')) as { h: string; p: string; fr?: string[] }[])
+    : [];
+  const fr = new Map(old.map((w) => [`${w.h}|${w.p}`, w.fr]));
+  const level = sorted
+    .filter((w) => w.l === l)
+    .map(({ h, p, en }) => {
+      const f = fr.get(`${h}|${p}`);
+      return f ? { h, p, l, en, fr: f } : { h, p, l, en };
+    });
+  writeFileSync(file, `[\n${level.map((w) => JSON.stringify(w)).join(',\n')}\n]\n`);
   console.log(`HSK ${String(l)}: ${String(level.length)} words`);
 }
 console.log(
