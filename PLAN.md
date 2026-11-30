@@ -67,9 +67,9 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 2. Moteur
 
-- [ ] src/lib/srs.js + tests
-- [ ] src/lib/session.js (file, priorités, distracteurs) + tests
-- [ ] src/lib/store.js (localStorage)
+- [x] src/lib/srs.ts + tests
+- [x] src/lib/session.ts (file, priorités, distracteurs) + tests
+- [x] src/lib/store.ts (localStorage) + tests
 
 ### 3. Exercices
 
@@ -80,20 +80,20 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 4. Réglages
 
-- [ ] i18n.js, choix FR/EN
+- [ ] i18n.ts, choix FR/EN
 - [ ] Niveau de départ (réversible)
 - [ ] Export / import de la progression
 
 ### 5. Leçons importées
 
 - [ ] docs/lesson.schema.json + docs/lesson-format.md (consigne prête pour le LLM)
-- [ ] src/lib/lesson.js (validation) + tests
+- [ ] src/lib/lesson.ts (validation) + tests
 - [ ] Lessons.svelte : import, liste, suppression, session restreinte
 - [ ] Leçon exemple dans docs/
 
 ### 6. Traductions FR
 
-- [ ] scripts/translate-fr.mjs (lots, idempotent ; charger le skill claude-api)
+- [ ] scripts/translate-fr.ts (lots, idempotent ; charger le skill claude-api)
 - [ ] FR pour HSK 1–3, relecture échantillon
 - [ ] FR pour HSK 4–7
 
@@ -116,3 +116,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Pièges vérifiés, tous en échec sur la bonne règle : cycle a↔b (deps no-circular), utils.ts (check-file), fonction 62 lignes (max-lines-per-function), bloc dupliqué (jscpd), `any` (lint), fichier orphelin (knip + no-orphans), localStorage hors store (no-restricted-globals), lib → svelte (lib-no-ui), couverture < 90 % (vitest). Hooks testés via stdin : post-edit exit 2 sur fichier fautif, stop exit 2 si check:fast échoue, guard exit 2 sur configs/.claude, 0 ailleurs.
   Écarts : TS 7 → 6.0.3 (incompatibilité) ; `@eslint/js` ajouté (import direct) ; knip sans `entry` (auto-détecté) ; vitest `passWithNoTests` tant que src/lib est vide ; build-hsk.ts adapté aux règles (String() dans templates, Array.from au lieu de spread). Tentative d'assouplir `restrict-template-expressions` (allowNumber) refusée → code corrigé à la place.
   Points ouverts : hooks Claude actifs à la prochaine session (ou via /hooks) ; guard ne couvre pas les éditions via Bash (filet : lefthook + CI) ; pre-commit lefthook pas encore exercé (aucun commit).
+- 2026-11-30 — Étape 2 (Moteur). Fait : `src/lib/srs.ts` (Word, Card `{box, due, auto}`, `answer`, `exerciseFor`, `isDue`, `applyStartLevel`), `src/lib/session.ts` (`currentStep`, `pickWords`, `distractors`, `buildPuzzles` → mcq h2p/p2h, pairs, type), `src/lib/store.ts` (`parseProgress` frontière, `loadProgress`/`saveProgress`). 24 tests, couverture 100 % lignes / 97,5 % branches. `npm run check` vert.
+  Décisions : `due` en ms epoch ; boîtes 1–5 dues immédiatement ; étape courante calculée (blocs fixes de 10 par niveau, ordre fréquence), aucun état stocké ; grille de paires si ≥ 5 mots en boîte 1–3, probabilité 1/4 par grille ; révision (boîte ≥ 6) : saisie ou QCM à 50 % ; indice + bonne réponse = boîte inchangée, indice + erreur = −1 ; distracteurs : même niveau + longueur → même niveau → tout, score pinyin sans tons identique (2) > même initiale (1), hanzi et pinyin distincts entre choix ; niveau de départ réversible conserve les cartes revues, cartes auto de mots hors liste conservées ; rng/now injectés.
+  Écarts : libellés `.js`/`.mjs` du plan corrigés en `.ts` ; store testé (seuil de couverture) avec localStorage simulé via `vi.stubGlobal`.
+  Points ouverts : validation des JSON HSK au chargement → étape 3 ; `passWithNoTests` dans vitest.config.ts devenu inutile (config gardée, retrait sur accord) ; heuristique de proximité pinyin simple (`ponytail:` dans session.ts).
