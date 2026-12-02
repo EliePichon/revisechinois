@@ -25,6 +25,8 @@
 - Mot de leçon présent en HSK (h + pinyin sans espaces/apostrophes) : pinyin et niveau HSK repris → progression partagée ; hors HSK : niveau 0.
 - Session leçon : sélection SRS habituelle restreinte à la leçon, complétée jusqu'à 15 avec les autres mots de la leçon (échéance la plus proche d'abord) : jamais vide.
 - Leçons incluses dans la sauvegarde (champ `lessons`, absent = anciennes sauvegardes, leçons actuelles conservées).
+- PWA : vite-plugin-pwa `generateSW`, `registerType: autoUpdate`, précache de tout (données HSK incluses, ~1,4 Mo) → 100 % hors ligne dès la 1re visite. Icône 汉 blanc sur #3b6fd8 (SVG + PNG 192/512 any+maskable, apple-touch 180), PNG rasterisés une fois et commités.
+- Dépôt public EliePichon/revisechinois ; Pages en mode Actions ; CI Node 22 : `npm ci`, `npm run check`, build, déploiement.
 
 ## Architecture cible
 
@@ -103,7 +105,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 
 ### 7. PWA & déploiement
 
-- [ ] Manifest, icônes, service worker, fonctionnement hors ligne
+- [x] Manifest, icônes, service worker, fonctionnement hors ligne
 - [ ] Workflow GitHub Pages (job `npm run check` avant build), site en ligne en HTTPS
 - [ ] Vérif : installation sur téléphone
 
@@ -143,3 +145,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Décisions : gloses courtes, 1 à 4 sens par mot (la liste EN de CEDICT est souvent plus longue ; l'UI n'affiche que les 2 premiers) ; notes grammaticales en français entre parenthèses ; polyphones traduits selon leur lecture (还 hái/huán, 得 dé/de/děi, 干 gān/gàn…).
   Relecture : échantillon de particules et de polyphones relu ; 2 corrections (假 jiǎ sans le sens « congé » de jià, 合计 héjì sans le sens de héji). Pas de relecture exhaustive du HSK 7–9 (5 187 mots).
   Points ouverts : vérification navigateur du FR non refaite (couverte par `meaning` + test) ; erreurs ponctuelles possibles dans les gloses du HSK 7–9, corrigeables avec `merge:fr`.
+- 2026-12-02 — Étape 7 (PWA & déploiement). Fait : `vite-plugin-pwa` (manifest FR, standalone, theme #3b6fd8, `registerSW.js` injecté, aucun code dans `src/`) ; `public/icon.svg` + PNG 192/512/180 rasterisés par Chrome headless (aucune dépendance image) ; `index.html` : theme-color, icône, apple-touch-icon ; `.github/workflows/deploy.yml` (check puis build puis deploy-pages) ; dépôt public créé par `gh`, Pages activé (mode workflow). `npm run check` vert.
+  Vérif locale (preview + Chrome) : manifest valide (start_url/scope `/revisechinois/`), SW contrôle la page, 16 entrées en précache dont les 7 `hsk*.json` ; serveur arrêté → rechargement OK, 7 niveaux chargés.
+  Écarts : `npm audit` signale 4 vulnérabilités modérées (glob/minimatch via workbox-build), outillage de build uniquement, rien dans le bundle ; correctif proposé = rétrograder vite-plugin-pwa en 1.1 → ignoré.
+  Points ouverts : installation téléphone + vérif étape 3 (IME, viewport) + export mobile à faire par l'utilisateur.
