@@ -106,7 +106,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 ### 7. PWA & déploiement
 
 - [x] Manifest, icônes, service worker, fonctionnement hors ligne
-- [ ] Workflow GitHub Pages (job `npm run check` avant build), site en ligne en HTTPS
+- [x] Workflow GitHub Pages (job `npm run check` avant build), site en ligne en HTTPS
 - [ ] Vérif : installation sur téléphone
 
 ## Journal
@@ -148,4 +148,5 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - 2026-12-02 — Étape 7 (PWA & déploiement). Fait : `vite-plugin-pwa` (manifest FR, standalone, theme #3b6fd8, `registerSW.js` injecté, aucun code dans `src/`) ; `public/icon.svg` + PNG 192/512/180 rasterisés par Chrome headless (aucune dépendance image) ; `index.html` : theme-color, icône, apple-touch-icon ; `.github/workflows/deploy.yml` (check puis build puis deploy-pages) ; dépôt public créé par `gh`, Pages activé (mode workflow). `npm run check` vert.
   Vérif locale (preview + Chrome) : manifest valide (start_url/scope `/revisechinois/`), SW contrôle la page, 16 entrées en précache dont les 7 `hsk*.json` ; serveur arrêté → rechargement OK, 7 niveaux chargés.
   Écarts : `npm audit` signale 4 vulnérabilités modérées (glob/minimatch via workbox-build), outillage de build uniquement, rien dans le bundle ; correctif proposé = rétrograder vite-plugin-pwa en 1.1 → ignoré.
+  Déploiement : run Actions vert, https://eliepichon.github.io/revisechinois/ et `sw.js` en 200. Annotation « Node.js 20 is deprecated » → actions montées (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5).
   Points ouverts : installation téléphone + vérif étape 3 (IME, viewport) + export mobile à faire par l'utilisateur.
