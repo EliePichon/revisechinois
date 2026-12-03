@@ -25,6 +25,11 @@ export function wordKey(w: Pick<Word, 'h' | 'p'>): string {
   return `${w.h}|${w.p}`;
 }
 
+/** Pinyin spacing differs between sources (zìjǐ vs hái yǒu): compare without separators. */
+export function looseKey(w: Pick<Word, 'h' | 'p'>): string {
+  return `${w.h}|${w.p.toLowerCase().replace(/[\s'’·-]/g, '')}`;
+}
+
 function dueFor(box: number, now: number): number {
   const days = INTERVALS_DAYS[box - FIRST_REVIEW_BOX] ?? 0;
   return now + days * DAY_MS;

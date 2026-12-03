@@ -16,7 +16,9 @@
 - Exercices : QCM 4 choix (hanzi→pinyin, pinyin→hanzi) + grille de 5 paires ; puis saisie : hanzi affiché, retapé via IME chinois, collage bloqué.
 - Traduction affichée après chaque réponse ; bouton indice. Langue FR/EN, défaut = locale navigateur.
 - SRS Leitner maison, progression partagée HSK / leçons (clé `hanzi|pinyin`).
-- Étapes de 10 mots. Niveau de départ choisi → niveaux inférieurs marqués maîtrisés (réversible).
+- Nouveaux mots au fil de l'eau (remplace les étapes de 10 mots bloquantes, étape 8) : sessions de 15 mots, 3 places réservées aux nouveaux tant que moins de 30 mots sont en boîtes 1–5.
+- Une seule bonne réponse par exercice : jamais deux mots dont le hanzi de l'un peut se lire comme le pinyin de l'autre (homophones, polyphones), en QCM comme en grille. Un ton différent = pinyin différent, donc proposé.
+- Niveau de départ choisi → niveaux inférieurs marqués maîtrisés (réversible).
 - Données 100 % locales (localStorage) + export/import JSON.
 - FR traduit une fois par Claude Code en session (pas d'API ni de SDK), fusionné et validé par `scripts/translate-fr.ts` (`npm run merge:fr -- f.json`, entrée `{"h|p": [sens]}`), JSON commité. Gloses courtes de dictionnaire, sens principaux d'abord (1 à 4). `build-hsk.ts` conserve les `fr` existants.
 - Leçons importées : JSON + JSON Schema + doc pour le LLM.
@@ -48,8 +50,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - Boîtes 1–3 : QCM/paires. 4–5 : saisie. 6–11 : révision à 1, 3, 7, 21, 60, 180 j (saisie ou QCM).
 - Succès → +1. Erreur → −1 (min 1). Indice utilisé → pas d'avance.
 - Niveau de départ N : niveaux < N → box 11, auto:true, due étalé 30–180 j ; redescendre N supprime les auto:true intacts.
-- Session ~15 puzzles : dus → étape courante (box 1–5) → nouveaux mots. Étape suivante quand tous ≥ box 4.
-- Distracteurs : même niveau, même longueur, pinyin proche de préférence.
+- Session de 15 mots : dus → en cours (box 1–5, les moins récemment vus d'abord) → nouveaux (niveau puis fréquence). 3 places gardées aux nouveaux si < 30 mots en cours ; places vides complétées par des nouveaux.
+- Distracteurs : même niveau, même longueur, pinyin proche de préférence ; aucun conflit de lecture entre choix.
 
 ## Étapes
 
@@ -109,6 +111,11 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - [x] Workflow GitHub Pages (job `npm run check` avant build), site en ligne en HTTPS
 - [ ] Vérif : installation sur téléphone
 
+### 8. Retours d'usage
+
+- [x] Nouveaux mots à chaque session, sessions de longueur constante
+- [x] Plus de double bonne réponse (QCM et grille de paires)
+
 ## Journal
 
 <!-- Une entrée par session : date, étape, fait, écarts au plan, décisions, retours utilisateur, points ouverts. -->
@@ -150,3 +157,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Écarts : `npm audit` signale 4 vulnérabilités modérées (glob/minimatch via workbox-build), outillage de build uniquement, rien dans le bundle ; correctif proposé = rétrograder vite-plugin-pwa en 1.1 → ignoré.
   Déploiement : run Actions vert, https://eliepichon.github.io/revisechinois/ et `sw.js` en 200. Annotation « Node.js 20 is deprecated » → actions montées (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5).
   Points ouverts : installation téléphone + vérif étape 3 (IME, viewport) + export mobile à faire par l'utilisateur.
+- 2026-12-03 — Étape 8 (Retours d'usage). Retours utilisateur : « après plusieurs sessions les mots ne changent pas, toujours les 10 mêmes, et des leçons plus courtes » ; « deux hanzi de même pinyin dans les choix : deux bonnes réponses, une seule valide ».
+  Causes : `currentStep` bloquait les nouveaux mots tant que les 10 de l'étape n'étaient pas tous en boîte ≥ 4, pendant que les mots réussis partaient en révision (session qui rétrécit) ; la grille de paires n'avait aucun filtre d'homophones (他/她 tā), et le QCM laissait passer les pinyin identiques à l'espacement près et les polyphones (的 `de` face à 地 `dì`, qui se lit aussi `de`).
+  Fait : `pickWords` réécrit, `steps`/`currentStep` supprimés ; `clashIn` (session.ts) appliqué aux QCM et aux grilles ; `looseKey` déplacé de lesson.ts à srs.ts ; accueil « Prochaine session » (les 15 mots) à la place de « Étape en cours ». Aucun changement de format : progression existante conservée. 57 tests, `npm run check` vert.
+  Vérif : 2 160 sessions simulées sur les vraies données HSK (niveaux 1 à 7, 60 à 95 % de réussite) : toujours 15 mots, 17 164 QCM à 4 choix et 375 grilles, 0 ambiguïté. Navigateur (Chrome desktop) : 10 mots en cours → session de 15 dont 5 nouveaux, session suivante avec 3 nouveaux.
+  Points ouverts : après environ 6 à 12 sessions, le plafond de 30 mots en cours met les nouveaux en pause certaines sessions (les mots tournent quand même) → ajuster `NEW_PER_SESSION` / `MAX_STARTED` selon ressenti ; une grille compte 5 mots pour un écran, le nombre d'écrans varie donc encore ; vérifs téléphone des étapes 3 et 7 toujours ouvertes.

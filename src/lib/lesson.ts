@@ -1,5 +1,5 @@
 import { isStringArray } from './hsk.ts';
-import { type Word, wordKey } from './srs.ts';
+import { looseKey, type Word, wordKey } from './srs.ts';
 
 /** Format documented in docs/lesson-format.md and docs/lesson.schema.json. */
 const LESSON_VERSION = 1;
@@ -71,9 +71,6 @@ export function parseLessons(data: unknown): Lesson[] {
     return parsed ? [parsed.lesson] : [];
   });
 }
-
-/** Pinyin spacing differs between sources (zìjǐ vs hái yǒu): compare without separators. */
-const looseKey = (w: Pick<Word, 'h' | 'p'>) => `${w.h}|${w.p.toLowerCase().replace(/[\s'’·-]/g, '')}`;
 
 /**
  * Lesson words as SRS words. HSK matches take the HSK pinyin and level, so progress is shared;

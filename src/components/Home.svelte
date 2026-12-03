@@ -1,6 +1,6 @@
 <script lang="ts">
   import { levelName, type Messages } from '../lib/i18n.ts';
-  import { currentStep, levelStats } from '../lib/session.ts';
+  import { levelStats, pickWords } from '../lib/session.ts';
   import type { Progress, Word } from '../lib/srs.ts';
 
   interface Props {
@@ -14,15 +14,15 @@
   const { t, words, progress, onstart, onlessons, onsettings }: Props = $props();
 
   const stats = $derived(levelStats(words, progress));
-  const step = $derived(currentStep(words, progress));
+  const next = $derived(pickWords(words, progress, Date.now()));
 </script>
 
 <h1>ReviseChinois</h1>
 
-{#if step[0]}
+{#if next.length > 0}
   <section>
-    <h2>{t.currentStep} · {levelName(step[0].l)}</h2>
-    <p class="step hanzi" lang="zh">{step.map((w) => w.h).join(' ')}</p>
+    <h2>{t.nextSession}</h2>
+    <p class="step hanzi" lang="zh">{next.map((w) => w.h).join(' ')}</p>
   </section>
 {/if}
 <button class="primary" onclick={onstart}>{t.start}</button>

@@ -24,7 +24,7 @@ export interface Messages {
   langName: string;
   loading: string;
   loadError: (e: string) => string;
-  currentStep: string;
+  nextSession: string;
   start: string;
   progress: string;
   settings: string;
@@ -57,7 +57,7 @@ export const messages: Record<Lang, Messages> = {
     langName: 'Français',
     loading: 'Chargement…',
     loadError: (e) => `Erreur de chargement : ${e}`,
-    currentStep: 'Étape en cours',
+    nextSession: 'Prochaine session',
     start: 'Commencer',
     progress: 'Progression',
     settings: 'Réglages',
@@ -91,7 +91,7 @@ export const messages: Record<Lang, Messages> = {
     langName: 'English',
     loading: 'Loading…',
     loadError: (e) => `Loading error: ${e}`,
-    currentStep: 'Current step',
+    nextSession: 'Next session',
     start: 'Start',
     progress: 'Progress',
     settings: 'Settings',
