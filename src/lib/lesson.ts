@@ -86,3 +86,31 @@ export function lessonWords(lesson: Lesson, hsk: readonly Word[]): Word[] {
     return word;
   });
 }
+
+/** LLM replies wrap JSON in ``` fences or prose: parse from the first `{` to the last `}`. */
+export function extractJson(text: string): unknown {
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end < start) return undefined;
+  try {
+    return JSON.parse(text.slice(start, end + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+export interface PinyinWarning {
+  h: string;
+  p: string;
+  hsk: string[];
+}
+
+/** Hanzi known to HSK but with another pinyin: likely a wrong tone from the LLM, shown before import. */
+export function pinyinWarnings(lesson: Lesson, hsk: readonly Word[]): PinyinWarning[] {
+  const keys = new Set(hsk.map(looseKey));
+  return lesson.words.flatMap((lw) => {
+    if (keys.has(looseKey(lw))) return [];
+    const readings = hsk.filter((w) => w.h === lw.h).map((w) => w.p);
+    return readings.length > 0 ? [{ h: lw.h, p: lw.p, hsk: readings }] : [];
+  });
+}

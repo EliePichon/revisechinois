@@ -35,26 +35,21 @@ Exemple complet : [`lesson-example.json`](lesson-example.json).
   (comparaison du pinyin sans espaces ni apostrophes : `hái yǒu` = `háiyǒu`).
 - L'app affiche deux sens au plus ; si la langue choisie manque, l'autre est affichée.
 
-## Consigne pour le LLM
+## Créer une leçon depuis un cours
 
-À coller avec la leçon (PDF, Word, photo…) :
+Dans l'app, menu **Leçons** :
 
-> Extrais le vocabulaire chinois de cette leçon et produis **uniquement** un JSON conforme au format ci-dessous,
-> sans texte autour.
->
-> - `version` : 1. `title` : titre court de la leçon (ex. « Leçon 3 — La famille »).
-> - `words` : un objet par mot de vocabulaire étudié dans la leçon, dans l'ordre de la leçon.
-> - `h` : le mot en caractères simplifiés, 1 à 4 caractères. Pas de phrases, pas d'expressions plus longues,
->   pas de ponctuation. Si la leçon est en traditionnel, convertis en simplifié.
-> - `p` : le pinyin standard avec accents de ton (ā á ǎ à, ü), syllabes d'un même mot attachées (`zhàopiàn`),
->   apostrophe avant une syllabe commençant par a/e/o (`nǚ'ér`). Ton neutre sans accent (`bàba`). Jamais de chiffres.
->   Garde la lecture utilisée dans la leçon pour les caractères à plusieurs lectures.
-> - `fr` et `en` : 1 à 3 sens courts chacun, le sens vu en cours en premier. Pour un classificateur,
->   écris « (classificateur de …) » / « (measure word for …) ».
-> - Ne pas inventer de mots absents de la leçon ; un mot répété une seule fois.
->
-> Format :
->
-> ```json
-> { "version": 1, "title": "…", "words": [{ "h": "爸爸", "p": "bàba", "fr": ["papa"], "en": ["dad"] }] }
-> ```
+1. **Copier la consigne** (ou **Ouvrir dans ChatGPT / Claude**, consigne préremplie), joindre le cours
+   (PDF, slides, Word, photo) dans l'assistant.
+2. Coller sa réponse dans **Réponse de l'assistant** → **Aperçu** : le texte autour du JSON et les blocs
+   ```json sont ignorés ; les mots dont le pinyin diffère du HSK sont signalés.
+
+   ```
+3. **Importer**. Un fichier `.json` reste accepté.
+
+Texte de la consigne (FR/EN) : [`src/lib/prompt.ts`](../src/lib/prompt.ts).
+
+## Partager une leçon
+
+**Partager** produit un lien `…/revisechinois/#lesson=<code>` : la leçon y est compressée (deflate + base64url),
+rien n'est hébergé. Ouvrir le lien affiche l'aperçu, puis l'import. Environ 50 caractères par mot.

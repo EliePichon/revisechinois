@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { type Lesson, lessonWords, parseLesson, parseLessons } from './lesson.ts';
+import {
+  extractJson,
+  type Lesson,
+  lessonWords,
+  parseLesson,
+  parseLessons,
+  pinyinWarnings,
+} from './lesson.ts';
 import type { Word } from './srs.ts';
 
 const papa = { h: '爸爸', p: 'bàba', fr: ['papa'] };
@@ -57,12 +64,12 @@ describe('parseLessons', () => {
   });
 });
 
-describe('lessonWords', () => {
-  const hsk: Word[] = [
-    { h: '爸爸', p: 'bàba', l: 1, en: ['dad'] },
-    { h: '还有', p: 'hái yǒu', l: 1, en: ['also'], fr: ['aussi'] },
-  ];
+const hsk: Word[] = [
+  { h: '爸爸', p: 'bàba', l: 1, en: ['dad'] },
+  { h: '还有', p: 'hái yǒu', l: 1, en: ['also'], fr: ['aussi'] },
+];
 
+describe('lessonWords', () => {
   it('takes HSK pinyin and level on a loose match, lesson senses first', () => {
     const words = lessonWords({ title: 'L', words: [papa, { h: '还有', p: 'Háiyǒu', en: ['still'] }] }, hsk);
     expect(words).toEqual([
@@ -74,5 +81,26 @@ describe('lessonWords', () => {
   it('gives level 0 to words outside HSK', () => {
     const words = lessonWords({ title: 'L', words: [{ h: '全家福', p: 'quánjiāfú', fr: ['photo'] }] }, hsk);
     expect(words).toEqual([{ h: '全家福', p: 'quánjiāfú', l: 0, en: [], fr: ['photo'] }]);
+  });
+});
+
+describe('extractJson', () => {
+  it('reads JSON wrapped in fences or prose', () => {
+    expect(extractJson('Voici :\n```json\n{"a": 1}\n```\nBonne révision !')).toEqual({ a: 1 });
+  });
+
+  it('returns undefined without valid JSON', () => {
+    expect(extractJson('')).toBeUndefined();
+    expect(extractJson('} {')).toBeUndefined();
+    expect(extractJson('{"a": }')).toBeUndefined();
+  });
+});
+
+describe('pinyinWarnings', () => {
+  it('flags HSK hanzi with another pinyin, ignores matches and words outside HSK', () => {
+    const words = [papa, { h: '还有', p: 'háiyòu', fr: ['x'] }, { h: '全家福', p: 'quánjiāfú', fr: ['y'] }];
+    expect(pinyinWarnings({ title: 'L', words }, hsk)).toEqual([
+      { h: '还有', p: 'háiyòu', hsk: ['hái yǒu'] },
+    ]);
   });
 });

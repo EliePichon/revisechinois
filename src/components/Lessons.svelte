@@ -1,47 +1,38 @@
 <script lang="ts">
-  import type { Messages } from '../lib/i18n.ts';
-  import { type Lesson, parseLesson } from '../lib/lesson.ts';
+  import type { Lang, Messages } from '../lib/i18n.ts';
+  import type { Lesson, parseLesson } from '../lib/lesson.ts';
+  import { encodeLesson, SHARE_PREFIX } from '../lib/share.ts';
+  import type { Word } from '../lib/srs.ts';
+  import LessonImport from './LessonImport.svelte';
 
   interface Props {
     t: Messages;
+    lang: Lang;
+    hsk: readonly Word[];
     lessons: Lesson[];
+    shared: ReturnType<typeof parseLesson>;
     onimport: (lesson: Lesson) => void;
     ondelete: (title: string) => void;
     onstudy: (lesson: Lesson) => void;
     onback: () => void;
   }
-  const { t, lessons, onimport, ondelete, onstudy, onback }: Props = $props();
+  const { t, lang, hsk, lessons, shared, onimport, ondelete, onstudy, onback }: Props = $props();
 
   let status = $state('');
 
-  async function importLesson(e: Event & { currentTarget: HTMLInputElement }) {
-    const input = e.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-    let data: unknown;
-    try {
-      data = JSON.parse(await file.text());
-    } catch {
-      data = undefined;
-    }
-    input.value = '';
-    const parsed = parseLesson(data);
-    if (!parsed) {
-      status = t.lessonInvalid;
+  async function share(lesson: Lesson) {
+    const url = `${location.origin}${location.pathname}${SHARE_PREFIX}${await encodeLesson(lesson)}`;
+    const data = { title: lesson.title, url };
+    if ('canShare' in navigator && navigator.canShare(data)) {
+      await navigator.share(data).catch(() => undefined); // cancelled by the user
       return;
     }
-    onimport(parsed.lesson);
-    status = t.lessonImported(parsed.lesson.words.length, parsed.skipped);
+    await navigator.clipboard.writeText(url);
+    status = t.linkCopied;
   }
 </script>
 
 <h1>{t.lessons}</h1>
-
-<label class="field">
-  <span>{t.importLesson}</span>
-  <input type="file" accept="application/json,.json" onchange={importLesson} />
-</label>
-{#if status}<p role="status">{status}</p>{/if}
 
 {#if lessons.length === 0}
   <p>{t.noLessons}</p>
@@ -61,6 +52,14 @@
         <button
           class="secondary"
           onclick={() => {
+            void share(lesson);
+          }}
+        >
+          {t.share}
+        </button>
+        <button
+          class="secondary"
+          onclick={() => {
             ondelete(lesson.title);
           }}
         >
@@ -70,5 +69,9 @@
     {/each}
   </ul>
 {/if}
+
+{#if status}<p role="status">{status}</p>{/if}
+
+<LessonImport {t} {lang} {hsk} {shared} {onimport} />
 
 <button class="primary" onclick={onback}>{t.back}</button>

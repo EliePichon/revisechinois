@@ -23,6 +23,8 @@
 - FR traduit une fois par Claude Code en session (pas d'API ni de SDK), fusionné et validé par `scripts/translate-fr.ts` (`npm run merge:fr -- f.json`, entrée `{"h|p": [sens]}`), JSON commité. Gloses courtes de dictionnaire, sens principaux d'abord (1 à 4). `build-hsk.ts` conserve les `fr` existants.
 - Leçons importées : JSON + JSON Schema + doc pour le LLM.
 - Déploiement : git + GitHub Pages (Actions).
+- Import de cours (étape 9) : pas de clé API ni de backend (peu d'utilisateurs ont une clé, clé exposée dans un site public). Consigne copiée vers le LLM de l'utilisateur, réponse collée ; `extractJson` lit du premier `{` au dernier `}`. Consigne source unique : `src/lib/prompt.ts`.
+- Partage de leçon : JSON → deflate-raw (`CompressionStream` natif) → base64url dans `#lesson=` ; pas d'hébergement. Import depuis une URL distante (gist) seulement si des leçons dépassent la taille d'un lien partageable.
 - Leçon v1 : `{version:1, title, words:[{h,p,fr?,en?}]}`, h = 1–4 caractères Han, pinyin à diacritiques (chiffres refusés), au moins une langue. Mots invalides ignorés et comptés, doublons fusionnés. Réimport d'un même titre = remplacement.
 - Mot de leçon présent en HSK (h + pinyin sans espaces/apostrophes) : pinyin et niveau HSK repris → progression partagée ; hors HSK : niveau 0.
 - Session leçon : sélection SRS habituelle restreinte à la leçon, complétée jusqu'à 15 avec les autres mots de la leçon (échéance la plus proche d'abord) : jamais vide.
@@ -116,6 +118,14 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - [x] Nouveaux mots à chaque session, sessions de longueur constante
 - [x] Plus de double bonne réponse (QCM et grille de paires)
 
+### 9. Import de cours
+
+- [x] Consigne LLM dans l'app (FR/EN) : copier, liens ChatGPT / Claude préremplis
+- [x] Collage de la réponse (texte autour et ```json tolérés), fichier conservé
+- [x] Aperçu avant import, avertissement pinyin ≠ HSK
+- [x] Partage de leçon par lien `#lesson=` (données compressées dans l'URL)
+- [ ] Vérif : vraie réponse LLM sur un PDF de cours, sur téléphone
+
 ## Journal
 
 <!-- Une entrée par session : date, étape, fait, écarts au plan, décisions, retours utilisateur, points ouverts. -->
@@ -162,3 +172,7 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Fait : `pickWords` réécrit, `steps`/`currentStep` supprimés ; `clashIn` (session.ts) appliqué aux QCM et aux grilles ; `looseKey` déplacé de lesson.ts à srs.ts ; accueil « Prochaine session » (les 15 mots) à la place de « Étape en cours ». Aucun changement de format : progression existante conservée. 57 tests, `npm run check` vert.
   Vérif : 2 160 sessions simulées sur les vraies données HSK (niveaux 1 à 7, 60 à 95 % de réussite) : toujours 15 mots, 17 164 QCM à 4 choix et 375 grilles, 0 ambiguïté. Navigateur (Chrome desktop) : 10 mots en cours → session de 15 dont 5 nouveaux, session suivante avec 3 nouveaux.
   Points ouverts : après environ 6 à 12 sessions, le plafond de 30 mots en cours met les nouveaux en pause certaines sessions (les mots tournent quand même) → ajuster `NEW_PER_SESSION` / `MAX_STARTED` selon ressenti ; une grille compte 5 mots pour un écran, le nombre d'écrans varie donc encore ; vérifs téléphone des étapes 3 et 7 toujours ouvertes.
+- 2026-12-05 — Étape 9 (Import de cours). Brainstorm : option « clé API » écartée (voir Décisions) ; retenus consigne in-app + collage, aperçu, liens LLM préremplis, partage par lien. Fait : `extractJson`, `pinyinWarnings` (lesson.ts), `src/lib/prompt.ts` (consigne FR/EN, `llmLinks`), `src/lib/share.ts` (`encodeLesson`/`decodeLesson`), `LessonImport.svelte` (copier, liens, collage, fichier, aperçu), bouton Partager (`navigator.share` sinon copie), App lit `#lesson=` au démarrage puis efface le hash. 63 tests, `npm run check` vert.
+  Vérif navigateur (Chrome desktop) : réponse collée avec texte et ```json → aperçu (3 mots, 还有 háiyòu signalé vs HSK hái yǒu, 1 mot invalide) → import ; lien de partage de la leçon exemple (16 mots, 791 caractères) → aperçu → hash effacé. `claude.ai/new?q=` préremplit sans envoyer ; `chatgpt.com/?q=` envoie aussitôt → consigne complétée : sans cours joint, le LLM demande le cours.
+  Écarts : import depuis URL distante remplacé par lien autoportant. `docs/lesson-format.md` ne contient plus la consigne (renvoi vers prompt.ts).
+  Points ouverts : pas encore testé avec une vraie réponse LLM sur un PDF de cours ni sur téléphone (case ouverte) ; Partager non cliqué en desktop (feuille de partage système), chemin copie couvert par code seulement.

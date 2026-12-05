@@ -5,8 +5,9 @@
   import SettingsView from './components/Settings.svelte';
   import { parseWords } from './lib/hsk.ts';
   import { detectLang, messages } from './lib/i18n.ts';
-  import { type Lesson, lessonWords } from './lib/lesson.ts';
+  import { type Lesson, lessonWords, parseLesson } from './lib/lesson.ts';
   import { buildPuzzles, pickLessonWords, pickWords, type Puzzle } from './lib/session.ts';
+  import { decodeLesson, SHARE_PREFIX } from './lib/share.ts';
   import { applyStartLevel, MAX_LEVEL, type Progress, type Word } from './lib/srs.ts';
   import {
     type Backup,
@@ -38,6 +39,16 @@
   let view = $state<'home' | 'session' | 'settings' | 'lessons'>('home');
   let puzzles = $state<Puzzle[]>([]);
   const t = $derived(messages[settings.lang]);
+  let shared = $state<ReturnType<typeof parseLesson>>();
+
+  // share link: preview the lesson carried in the URL, then drop it from the address bar
+  if (location.hash.startsWith(SHARE_PREFIX)) {
+    void decodeLesson(location.hash.slice(SHARE_PREFIX.length)).then((data) => {
+      shared = parseLesson(data);
+      view = 'lessons';
+    });
+    history.replaceState(null, '', location.pathname + location.search);
+  }
 
   $effect(() => {
     document.documentElement.lang = settings.lang;
@@ -104,10 +115,14 @@
     {:else if view === 'lessons'}
       <Lessons
         {t}
+        lang={settings.lang}
+        hsk={words}
         {lessons}
+        {shared}
         onimport={(lesson: Lesson) => {
           // same title = new version of the lesson
           updateLessons([...lessons.filter((l) => l.title !== lesson.title), lesson]);
+          shared = undefined;
         }}
         ondelete={(title: string) => {
           updateLessons(lessons.filter((l) => l.title !== title));

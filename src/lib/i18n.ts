@@ -50,6 +50,18 @@ export interface Messages {
   wordCount: (count: number) => string;
   study: string;
   remove: string;
+  importHelp: string;
+  copyPrompt: string;
+  promptCopied: string;
+  openIn: (name: string) => string;
+  pasteAnswer: string;
+  preview: string;
+  orFile: string;
+  pinyinCheck: string;
+  confirmImport: string;
+  cancel: string;
+  share: string;
+  linkCopied: string;
 }
 
 export const messages: Record<Lang, Messages> = {
@@ -81,11 +93,24 @@ export const messages: Record<Lang, Messages> = {
       const skipped = s > 1 ? `, ${String(s)} mots invalides ignorés` : ', 1 mot invalide ignoré';
       return `Leçon importée : ${String(n)} mot${n > 1 ? 's' : ''}${s > 0 ? skipped : ''}.`;
     },
-    lessonInvalid: 'Fichier de leçon invalide (voir docs/lesson-format.md).',
+    lessonInvalid: 'Leçon invalide : aucun JSON au bon format.',
     noLessons: 'Aucune leçon importée.',
     wordCount: (n) => `${String(n)} mot${n > 1 ? 's' : ''}`,
     study: 'Réviser',
     remove: 'Supprimer',
+    importHelp:
+      'Copie la consigne (ou ouvre un assistant IA), joins ton cours (PDF, slides, Word, photo), puis colle sa réponse ici.',
+    copyPrompt: 'Copier la consigne',
+    promptCopied: 'Consigne copiée.',
+    openIn: (name) => `Ouvrir dans ${name}`,
+    pasteAnswer: 'Réponse de l’assistant',
+    preview: 'Aperçu',
+    orFile: 'Ou un fichier .json',
+    pinyinCheck: 'Pinyin différent du HSK, à vérifier :',
+    confirmImport: 'Importer',
+    cancel: 'Annuler',
+    share: 'Partager',
+    linkCopied: 'Lien copié.',
   },
   en: {
     langName: 'English',
@@ -114,10 +139,23 @@ export const messages: Record<Lang, Messages> = {
     lessonImported: (n, s) =>
       `Lesson imported: ${String(n)} word${n === 1 ? '' : 's'}` +
       (s > 0 ? `, ${String(s)} skipped (invalid).` : '.'),
-    lessonInvalid: 'Invalid lesson file (see docs/lesson-format.md).',
+    lessonInvalid: 'Invalid lesson: no JSON in the expected format.',
     noLessons: 'No lessons imported yet.',
     wordCount: (n) => `${String(n)} word${n === 1 ? '' : 's'}`,
     study: 'Review',
     remove: 'Delete',
+    importHelp:
+      'Copy the prompt (or open an AI assistant), attach your course (PDF, slides, Word, photo), then paste its answer here.',
+    copyPrompt: 'Copy the prompt',
+    promptCopied: 'Prompt copied.',
+    openIn: (name) => `Open in ${name}`,
+    pasteAnswer: 'Assistant’s answer',
+    preview: 'Preview',
+    orFile: 'Or a .json file',
+    pinyinCheck: 'Pinyin differs from HSK, please check:',
+    confirmImport: 'Import',
+    cancel: 'Cancel',
+    share: 'Share',
+    linkCopied: 'Link copied.',
   },
 };

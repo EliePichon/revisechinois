@@ -127,11 +127,12 @@ select {
 }
 .lessons li {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
   align-items: center;
 }
 .lessons .title {
+  grid-column: span 2;
   font-weight: 600;
 }
 .lessons small {
@@ -139,4 +140,24 @@ select {
 }
 .lessons button {
   margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+a.button {
+  padding: 0.5rem 1rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  text-decoration: none;
+}
+textarea {
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+.preview .words {
+  max-height: 40vh;
+  overflow-y: auto;
 }
