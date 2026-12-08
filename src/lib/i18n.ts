@@ -62,6 +62,10 @@ export interface Messages {
   cancel: string;
   share: string;
   linkCopied: string;
+  folder: string;
+  noFolder: string;
+  masteredLessons: (count: number) => string;
+  moreActions: string;
 }
 
 export const messages: Record<Lang, Messages> = {
@@ -111,6 +115,10 @@ export const messages: Record<Lang, Messages> = {
     cancel: 'Annuler',
     share: 'Partager',
     linkCopied: 'Lien copié.',
+    folder: 'Dossier',
+    noFolder: 'Sans dossier',
+    masteredLessons: (n) => `Leçons maîtrisées (${String(n)})`,
+    moreActions: 'Options',
   },
   en: {
     langName: 'English',
@@ -157,5 +165,9 @@ export const messages: Record<Lang, Messages> = {
     cancel: 'Cancel',
     share: 'Share',
     linkCopied: 'Link copied.',
+    folder: 'Folder',
+    noFolder: 'No folder',
+    masteredLessons: (n) => `Mastered lessons (${String(n)})`,
+    moreActions: 'Options',
   },
 };

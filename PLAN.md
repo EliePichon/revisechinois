@@ -31,6 +31,9 @@
 - Leçons incluses dans la sauvegarde (champ `lessons`, absent = anciennes sauvegardes, leçons actuelles conservées).
 - PWA : vite-plugin-pwa `generateSW`, `registerType: autoUpdate`, précache de tout (données HSK incluses, ~1,4 Mo) → 100 % hors ligne dès la 1re visite. Icône 汉 blanc sur #3b6fd8 (SVG + PNG 192/512 any+maskable, apple-touch 180), PNG rasterisés une fois et commités.
 - Dépôt public EliePichon/revisechinois ; Pages en mode Actions ; CI Node 22 : `npm ci`, `npm run check`, build, déploiement.
+- Rangement des leçons (étape 10) : champ `folder` optionnel, propre à l'app (hors format LLM, mais conservé en stockage, sauvegarde et lien de partage) ; liste groupée par dossier (`<details>` repliables, « sans dossier » en premier, liste plate s'il n'y a aucun dossier) ; réimport d'un même titre = même dossier.
+- Progression par leçon : appris (boîte ≥ 4) / total, comme l'accueil. Leçon maîtrisée = tous ses mots en boîte ≥ 6 → rangée dans « Leçons maîtrisées » (fermé par défaut), sans retour automatique quand des révisions sont dues (choix utilisateur) : les mots hors HSK d'une leçon maîtrisée ne sont révisés que si on la rouvre.
+- Consigne d'import : extraire tous les mots du cours (textes, dialogues, exercices inclus), sans limite ni sélection.
 
 ## Architecture cible
 
@@ -39,7 +42,7 @@ index.html, vite.config.ts (base '/revisechinois/'), vitest.config.ts (couvertur
 scripts/build-hsk.ts, scripts/translate-fr.ts (fusion FR)
 public/data/hsk{1..7}.json   — [{h,p,l,en[],fr[]}] trié par fréquence
 src/lib/{srs,session,store,lesson,i18n}.ts   — logique pure testée (srs, session, lesson)
-src/components/{Home,Session,Mcq,PairGrid,TypeIn,Settings,Lessons}.svelte
+src/components/{Home,Session,Mcq,PairGrid,TypeIn,Settings,Lessons,LessonList,LessonImport}.svelte
 docs/lesson-format.md, docs/lesson.schema.json
 .github/workflows/deploy.yml
 tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json, .jscpd.json, lefthook.yml
@@ -126,6 +129,14 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - [x] Partage de leçon par lien `#lesson=` (données compressées dans l'URL)
 - [ ] Vérif : vraie réponse LLM sur un PDF de cours, sur téléphone
 
+### 10. Gestion des leçons
+
+- [x] Dossiers : champ par leçon, liste groupée et repliable
+- [x] Progression par leçon (barre appris / total)
+- [x] Leçons maîtrisées masquées par défaut, retrouvables
+- [x] Consigne LLM : extraction complète (retour « toujours 12 mots »)
+- [ ] Vérif : réimport des deux cours concernés avec la nouvelle consigne (plus de 12 mots attendus)
+
 ## Journal
 
 <!-- Une entrée par session : date, étape, fait, écarts au plan, décisions, retours utilisateur, points ouverts. -->
@@ -176,3 +187,9 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Vérif navigateur (Chrome desktop) : réponse collée avec texte et ```json → aperçu (3 mots, 还有 háiyòu signalé vs HSK hái yǒu, 1 mot invalide) → import ; lien de partage de la leçon exemple (16 mots, 791 caractères) → aperçu → hash effacé. `claude.ai/new?q=` préremplit sans envoyer ; `chatgpt.com/?q=` envoie aussitôt → consigne complétée : sans cours joint, le LLM demande le cours.
   Écarts : import depuis URL distante remplacé par lien autoportant. `docs/lesson-format.md` ne contient plus la consigne (renvoi vers prompt.ts).
   Points ouverts : pas encore testé avec une vraie réponse LLM sur un PDF de cours ni sur téléphone (case ouverte) ; Partager non cliqué en desktop (feuille de partage système), chemin copie couvert par code seulement.
+- 2026-12-08 — Étape 10 (Gestion des leçons). Retours utilisateur : ranger les leçons quand il y en a beaucoup ; progression par leçon ; masquer les leçons maîtrisées ; « toujours 12 mots » à l'import de deux cours différents. Choix utilisateur : dossiers ; maîtrisée = boîte ≥ 6 pour tous les mots, reste masquée.
+  Fait : `Lesson.folder` + `parseBody` (garde un dossier non vide), `organizeLessons` (lesson.ts) ; `wordStats` (session.ts, `levelStats` partage `boxOf`) ; `LessonList.svelte` (titre, Réviser, barre, « Options » repliable : dossier avec `datalist`, Partager, Supprimer) ; `Lessons.svelte` groupe par dossier + section maîtrisées ; App : `onfolder`, dossier conservé au réimport ; consigne FR/EN durcie. 66 tests, `npm run check` vert.
+  Cause du « 12 mots » : rien ne plafonne côté app (`parseBody` garde tout mot valide, mots ignorés comptés à l'aperçu) → le LLM sélectionnait les mots « clés » ; consigne réécrite (tous les mots, textes/dialogues/exercices inclus, liste complète même longue). Non vérifiable sans les cours de l'utilisateur → case ouverte.
+  Vérif navigateur (Chrome desktop, localStorage de test puis restauré) : liste plate sans dossier ; dossier saisi (espaces retirés) → groupes « Sans dossier (1) » / « Manuel 1 (2) », datalist alimentée ; réimport par collage d'une leçon du même titre → dossier conservé ; leçon dont tous les mots sont en boîte 6 → « Leçons maîtrisées (1) », Réviser y lance la session ; barres 1 / 3 cohérentes.
+  Écarts : snippet Svelte remplacé par le composant `LessonList` (faux positif sonarjs `no-use-of-empty-return-value` sur `{@render}`), pas de `eslint-disable`.
+  Points ouverts : `lessonWords` recalculé par leçon à chaque rendu (`ponytail:` dans Lessons.svelte) ; une leçon masquée ne signale pas ses révisions dues.

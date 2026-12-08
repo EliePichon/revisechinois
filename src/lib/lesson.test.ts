@@ -6,6 +6,7 @@ import {
   extractJson,
   type Lesson,
   lessonWords,
+  organizeLessons,
   parseLesson,
   parseLessons,
   pinyinWarnings,
@@ -61,6 +62,36 @@ describe('parseLessons', () => {
     const stored: Lesson = { title: 'L1', words: [papa] };
     expect(parseLessons([stored, { title: 'L2', words: [] }, 'x'])).toEqual([stored]);
     expect(parseLessons({})).toEqual([]);
+  });
+
+  it('keeps a non-empty folder, trimmed', () => {
+    const [kept, blank, wrong] = parseLessons([
+      { title: 'A', words: [papa], folder: ' Manuel 1 ' },
+      { title: 'B', words: [papa], folder: ' ' },
+      { title: 'C', words: [papa], folder: 3 },
+    ]);
+    expect(kept?.folder).toBe('Manuel 1');
+    expect(blank && 'folder' in blank).toBe(false);
+    expect(wrong && 'folder' in wrong).toBe(false);
+  });
+});
+
+describe('organizeLessons', () => {
+  const l = (title: string, folder?: string): Lesson => ({
+    title,
+    words: [papa],
+    ...(folder ? { folder } : {}),
+  });
+
+  it('groups by folder, no folder first, import order kept, mastered set apart', () => {
+    const lessons = [l('1', 'Z'), l('2'), l('3', 'A'), l('4', 'Z'), l('5', 'A')];
+    const shelf = organizeLessons(lessons, (x) => x.title === '5');
+    expect(shelf.folders.map(([name, ls]) => [name, ls.map((x) => x.title)])).toEqual([
+      ['', ['2']],
+      ['A', ['3']],
+      ['Z', ['1', '4']],
+    ]);
+    expect(shelf.mastered.map((x) => x.title)).toEqual(['5']);
   });
 });
 

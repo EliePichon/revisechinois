@@ -64,6 +64,11 @@
     start(pickLessonWords(own, progress, Date.now()), [...words, ...own]);
   }
 
+  function withFolder(lesson: Lesson, folder: string): Lesson {
+    const { title, words } = lesson;
+    return folder ? { title, words, folder } : { title, words };
+  }
+
   function updateLessons(next: Lesson[]) {
     lessons = next;
     saveLessons(next);
@@ -117,12 +122,18 @@
         {t}
         lang={settings.lang}
         hsk={words}
+        {progress}
         {lessons}
         {shared}
         onimport={(lesson: Lesson) => {
-          // same title = new version of the lesson
-          updateLessons([...lessons.filter((l) => l.title !== lesson.title), lesson]);
+          // same title = new version of the lesson, kept in its folder
+          const folder = lessons.find((l) => l.title === lesson.title)?.folder;
+          const next = folder ? { ...lesson, folder } : lesson;
+          updateLessons([...lessons.filter((l) => l.title !== lesson.title), next]);
           shared = undefined;
+        }}
+        onfolder={(title: string, folder: string) => {
+          updateLessons(lessons.map((l) => (l.title === title ? withFolder(l, folder) : l)));
         }}
         ondelete={(title: string) => {
           updateLessons(lessons.filter((l) => l.title !== title));

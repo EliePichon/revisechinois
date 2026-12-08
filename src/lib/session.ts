@@ -24,6 +24,24 @@ function shuffle<T>(items: readonly T[], rng: Rng): T[] {
     .map((o) => o.item);
 }
 
+const boxOf = (w: Word, progress: Progress): number => progress[wordKey(w)]?.box ?? 0;
+
+export interface WordStats {
+  total: number;
+  /** box >= LEARNED_BOX */
+  learned: number;
+  /** box >= REVIEW_BOX: past typing, in spaced review */
+  mastered: number;
+}
+
+export function wordStats(words: readonly Word[], progress: Progress): WordStats {
+  return {
+    total: words.length,
+    learned: words.filter((w) => boxOf(w, progress) >= LEARNED_BOX).length,
+    mastered: words.filter((w) => boxOf(w, progress) >= REVIEW_BOX).length,
+  };
+}
+
 export interface LevelStat {
   level: number;
   total: number;
@@ -36,7 +54,7 @@ export function levelStats(words: readonly Word[], progress: Progress): LevelSta
   for (const w of words) {
     const stat = stats.get(w.l) ?? { level: w.l, total: 0, learned: 0 };
     stat.total++;
-    if ((progress[wordKey(w)]?.box ?? 0) >= LEARNED_BOX) stat.learned++;
+    if (boxOf(w, progress) >= LEARNED_BOX) stat.learned++;
     stats.set(w.l, stat);
   }
   return [...stats.values()].sort((a, b) => a.level - b.level);

@@ -8,6 +8,7 @@ import {
   pickLessonWords,
   pickWords,
   type Puzzle,
+  wordStats,
 } from './session.ts';
 import { type Card, type Progress, type Word, wordKey } from './srs.ts';
 
@@ -171,6 +172,18 @@ describe('levelStats', () => {
       { level: 1, total: 3, learned: 2 },
       { level: 2, total: 2, learned: 0 },
     ]);
+  });
+});
+
+describe('wordStats', () => {
+  it('counts learned (box >= 4) and mastered (box >= 6), unseen words included in total', () => {
+    const words = level(1, 5);
+    const progress = {
+      ...withBox(words.slice(0, 1), 3),
+      ...withBox(words.slice(1, 2), 4),
+      ...withBox(words.slice(2, 4), 6),
+    };
+    expect(wordStats(words, progress)).toEqual({ total: 5, learned: 3, mastered: 2 });
   });
 });
 

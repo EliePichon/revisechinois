@@ -15,6 +15,8 @@ interface LessonWord {
 export interface Lesson {
   title: string;
   words: LessonWord[];
+  /** App-side grouping, not part of the LLM format. */
+  folder?: string;
 }
 
 const clean = (senses: string[] | undefined): string[] =>
@@ -43,7 +45,7 @@ function toLessonWord(value: unknown): LessonWord | undefined {
 /** Title + words, version ignored (stored lessons carry none). */
 function parseBody(data: unknown): { lesson: Lesson; skipped: number } | undefined {
   if (typeof data !== 'object' || data === null) return undefined;
-  const { title, words } = data as Record<string, unknown>;
+  const { title, words, folder } = data as Record<string, unknown>;
   if (typeof title !== 'string' || title.trim() === '' || !Array.isArray(words)) return undefined;
   const byKey = new Map<string, LessonWord>();
   let skipped = 0;
@@ -53,7 +55,9 @@ function parseBody(data: unknown): { lesson: Lesson; skipped: number } | undefin
     else if (!byKey.has(wordKey(w))) byKey.set(wordKey(w), w);
   }
   if (byKey.size === 0) return undefined;
-  return { lesson: { title: title.trim(), words: [...byKey.values()] }, skipped };
+  const lesson: Lesson = { title: title.trim(), words: [...byKey.values()] };
+  if (typeof folder === 'string' && folder.trim() !== '') lesson.folder = folder.trim();
+  return { lesson, skipped };
 }
 
 /** Trust boundary (LLM-made lesson file): invalid words skipped, duplicates merged; undefined if unusable. */
@@ -113,4 +117,21 @@ export function pinyinWarnings(lesson: Lesson, hsk: readonly Word[]): PinyinWarn
     const readings = hsk.filter((w) => w.h === lw.h).map((w) => w.p);
     return readings.length > 0 ? [{ h: lw.h, p: lw.p, hsk: readings }] : [];
   });
+}
+
+export interface LessonShelf {
+  /** Folder name ('' = no folder, first) and its lessons in import order. */
+  folders: [string, Lesson[]][];
+  mastered: Lesson[];
+}
+
+/** Lessons grouped by folder (alphabetical), mastered ones set apart. */
+export function organizeLessons(lessons: readonly Lesson[], isMastered: (l: Lesson) => boolean): LessonShelf {
+  const folders = new Map<string, Lesson[]>();
+  const mastered: Lesson[] = [];
+  for (const lesson of lessons) {
+    if (isMastered(lesson)) mastered.push(lesson);
+    else folders.set(lesson.folder ?? '', [...(folders.get(lesson.folder ?? '') ?? []), lesson]);
+  }
+  return { folders: [...folders].sort(([a], [b]) => a.localeCompare(b)), mastered };
 }
