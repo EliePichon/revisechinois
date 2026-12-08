@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "title": "Leçon 5 — Les loisirs du week-end",
+  "words": [
+    { "h": "爱好", "p": "àihào", "fr": ["loisir", "passion"], "en": ["hobby", "interest"] },
+    { "h": "散步", "p": "sànbù", "fr": ["se promener"], "en": ["to take a walk", "to stroll"] },
+    {
+      "h": "逛",
+      "p": "guàng",
+      "fr": ["flâner", "visiter"],
+      "en": ["to stroll", "to browse", "to wander around"]
+    },
+    { "h": "周末", "p": "zhōumò", "fr": ["week-end"], "en": ["weekend"] },
+    { "h": "兴趣", "p": "xìngqù", "fr": ["intérêt", "goût"], "en": ["interest"] },
+    { "h": "运动", "p": "yùndòng", "fr": ["sport", "faire du sport"], "en": ["sport", "to exercise"] },
+    { "h": "公园", "p": "gōngyuán", "fr": ["parc"], "en": ["park"] },
+    { "h": "商店", "p": "shāngdiàn", "fr": ["magasin", "boutique"], "en": ["shop", "store"] },
+    { "h": "朋友", "p": "péngyou", "fr": ["ami(e)"], "en": ["friend"] },
+    { "h": "常常", "p": "chángcháng", "fr": ["souvent"], "en": ["often", "frequently"] },
+    { "h": "一起", "p": "yìqǐ", "fr": ["ensemble"], "en": ["together"] },
+    { "h": "休息", "p": "xiūxi", "fr": ["se reposer", "repos"], "en": ["to rest", "rest"] }
+  ]
+}

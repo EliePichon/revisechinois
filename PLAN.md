@@ -137,7 +137,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - [x] Progression par leçon (barre appris / total)
 - [x] Leçons maîtrisées masquées par défaut, retrouvables
 - [x] Consigne LLM : liste de vocabulaire du cours, sinon tous les mots (retour « toujours 12 mots »)
-- [ ] Vérif : réimport des deux cours de `fixtures/courses/` avec la consigne finale (slides HSK4 : 12 mots ; PDF S08 : vocabulaire du thème, sans 我/的/是) ; réponses JSON en fixtures
+- [x] Vérif : slides HSK4 réimportées → 12 mots, fixture commitée
+- [ ] Vérif : PDF S08 réextrait avec la consigne finale (vocabulaire du thème, sans 我/的/是)
 
 ## Journal
 
@@ -197,4 +198,5 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Points ouverts : `lessonWords` recalculé par leçon à chaque rendu (`ponytail:` dans Lessons.svelte) ; une leçon masquée ne signale pas ses révisions dues.
   Suite (même jour) : l'utilisateur a fourni les deux cours (slides HSK4 第五课, PDF de notes S08). Lecture : les slides annoncent « 生词 12 个 » et en listent 12 → le LLM avait raison ; le PDF n'a aucune liste (phrases d'exemple et d'exercice) → 12 arbitraire. La consigne « tous les mots » aurait donné ~40 mots pour les slides et 100+ pour le PDF (noms propres, 我, 的). Choix utilisateur : liste du cours si elle existe, sinon tous les mots sauf noms propres. Cours rangés dans `fixtures/courses/` (git-ignoré).
   Suite 2 : réponse LLM réelle pour le PDF S08 (consigne « tous les mots ») → 181 mots, 0 ignoré, aucun nom propre ; commitée (`fixtures/lessons/s08-llm.json`) et testée. Sur les vraies données HSK, 一边 yìbiān, 一起 yìqǐ étaient signalés et passaient en niveau 0 (progression non partagée) : sandhi de 一/不 écrit comme dans le cours → `citationKey` (test de régression d'abord). Reste signalé : 合同 hétong vs HSK hétóng (vraie variante). Retour utilisateur : « le vrai but est d'identifier le vocabulaire nouveau / du thème, pas celui qui est déjà commun » → consigne sans liste réécrite (thème + mots nouveaux pour le niveau, mots courants exclus). La fixture S08 date de la consigne précédente (plus large), elle sert à tester l'import, pas la sélection.
-  Points ouverts : formes en 儿 du HSK (玩儿, 聊天儿 ?) non appariées à 玩, 聊天 des cours → niveau 0 ; réponse LLM des slides HSK4 à ajouter en fixture.
+  Points ouverts : formes en 儿 du HSK (玩儿, 聊天儿 ?) non appariées à 玩, 聊天 des cours → niveau 0.
+  Suite 3 : réponse LLM des slides HSK4 (cours avec liste 生词) → exactement les 12 mots de la liste, tous HSK, 0 avertissement ; fixture `fixtures/lessons/hsk4-l5-llm.json`. Test commun aux deux fixtures sur les vraies données HSK (nombre de mots, 0 ignoré, mots hors HSK, avertissements : seul 合同 pour S08) ; le sandhi y fait passer 一边, 一起, 一下 au HSK.

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { parseWords } from './hsk.ts';
 import {
   extractJson,
   type Lesson,
@@ -11,7 +12,7 @@ import {
   parseLessons,
   pinyinWarnings,
 } from './lesson.ts';
-import type { Word } from './srs.ts';
+import { MAX_LEVEL, type Word } from './srs.ts';
 
 const papa = { h: '爸爸', p: 'bàba', fr: ['papa'] };
 const lesson = (words: unknown[]) => ({ version: 1, title: 'L1', words });
@@ -153,10 +154,28 @@ describe('pinyinWarnings', () => {
   it('does not flag tone sandhi of 一 and 不', () => {
     expect(pinyinWarnings({ title: 'L', words: sandhi }, hsk)).toEqual([]);
   });
+});
 
-  it('real LLM answer (course without vocabulary list): nothing skipped', () => {
-    const parsed = parseLesson(JSON.parse(readFileSync('fixtures/lessons/s08-llm.json', 'utf8')));
-    expect(parsed?.skipped).toBe(0);
-    expect(parsed?.lesson.words).toHaveLength(181);
-  });
+describe('real LLM answers (fixtures/lessons) against the HSK data', () => {
+  const allHsk = Array.from({ length: MAX_LEVEL }, (_, i) =>
+    parseWords(JSON.parse(readFileSync(`public/data/hsk${String(i + 1)}.json`, 'utf8'))),
+  ).flat();
+  const read = (name: string) => parseLesson(JSON.parse(readFileSync(`fixtures/lessons/${name}`, 'utf8')));
+
+  it.each([
+    // course with a vocabulary list (生词 12 个): exactly that list, all HSK
+    { name: 'hsk4-l5-llm.json', count: 12, outside: 0, warned: [] },
+    // course without a list, older "every word" prompt; 合同 hétong vs HSK hétóng is a real variant
+    { name: 's08-llm.json', count: 181, outside: 23, warned: ['合同'] },
+  ])(
+    '$name: nothing skipped, sandhi matched, only real variants flagged',
+    ({ name, count, outside, warned }) => {
+      const parsed = read(name);
+      expect(parsed?.skipped).toBe(0);
+      const lesson = parsed?.lesson ?? { title: '', words: [] };
+      expect(lesson.words).toHaveLength(count);
+      expect(lessonWords(lesson, allHsk).filter((w) => w.l === 0)).toHaveLength(outside);
+      expect(pinyinWarnings(lesson, allHsk).map((w) => w.h)).toEqual(warned);
+    },
+  );
 });
