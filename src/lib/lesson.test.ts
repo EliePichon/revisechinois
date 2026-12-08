@@ -98,6 +98,13 @@ describe('organizeLessons', () => {
 const hsk: Word[] = [
   { h: '爸爸', p: 'bàba', l: 1, en: ['dad'] },
   { h: '还有', p: 'hái yǒu', l: 1, en: ['also'], fr: ['aussi'] },
+  { h: '一起', p: 'yīqǐ', l: 2, en: ['together'] },
+  { h: '不要', p: 'bùyào', l: 2, en: ["don't"] },
+];
+/** Courses print 一 and 不 with tone sandhi; HSK lists citation tones. */
+const sandhi = [
+  { h: '一起', p: 'yìqǐ', fr: ['ensemble'] },
+  { h: '不要', p: 'Búyào', fr: ['ne pas'] },
 ];
 
 describe('lessonWords', () => {
@@ -106,6 +113,14 @@ describe('lessonWords', () => {
     expect(words).toEqual([
       { h: '爸爸', p: 'bàba', l: 1, en: ['dad'], fr: ['papa'] },
       { h: '还有', p: 'hái yǒu', l: 1, en: ['still'], fr: ['aussi'] },
+    ]);
+  });
+
+  it('matches 一 and 不 written with tone sandhi to their HSK citation form', () => {
+    const words = lessonWords({ title: 'L', words: sandhi }, hsk);
+    expect(words.map((w) => [w.p, w.l])).toEqual([
+      ['yīqǐ', 2],
+      ['bùyào', 2],
     ]);
   });
 
@@ -133,5 +148,15 @@ describe('pinyinWarnings', () => {
     expect(pinyinWarnings({ title: 'L', words }, hsk)).toEqual([
       { h: '还有', p: 'háiyòu', hsk: ['hái yǒu'] },
     ]);
+  });
+
+  it('does not flag tone sandhi of 一 and 不', () => {
+    expect(pinyinWarnings({ title: 'L', words: sandhi }, hsk)).toEqual([]);
+  });
+
+  it('real LLM answer (course without vocabulary list): nothing skipped', () => {
+    const parsed = parseLesson(JSON.parse(readFileSync('fixtures/lessons/s08-llm.json', 'utf8')));
+    expect(parsed?.skipped).toBe(0);
+    expect(parsed?.lesson.words).toHaveLength(181);
   });
 });

@@ -76,6 +76,15 @@ export function parseLessons(data: unknown): Lesson[] {
   });
 }
 
+// ponytail: rewrites every yí/yì of a word holding 一 (一亿 yíyì → yīyī, never in HSK); align syllables if it bites
+/** Courses print 一 and 不 with tone sandhi (yìqǐ, búyào); HSK lists citation tones (yīqǐ, bùyào). */
+function citationKey(w: Pick<Word, 'h' | 'p'>): string {
+  let p = w.p.toLowerCase();
+  if (w.h.includes('一')) p = p.replace(/y[íì]/g, 'yī');
+  if (w.h.includes('不')) p = p.replace(/bú/g, 'bù');
+  return looseKey({ h: w.h, p });
+}
+
 /**
  * Lesson words as SRS words. HSK matches take the HSK pinyin and level, so progress is shared;
  * lesson senses win over HSK ones. Words outside HSK get level 0.
@@ -83,7 +92,7 @@ export function parseLessons(data: unknown): Lesson[] {
 export function lessonWords(lesson: Lesson, hsk: readonly Word[]): Word[] {
   const index = new Map(hsk.map((w) => [looseKey(w), w]));
   return lesson.words.map((lw) => {
-    const match = index.get(looseKey(lw));
+    const match = index.get(looseKey(lw)) ?? index.get(citationKey(lw));
     const fr = lw.fr ?? match?.fr;
     const word: Word = { h: lw.h, p: match?.p ?? lw.p, l: match?.l ?? 0, en: lw.en ?? match?.en ?? [] };
     if (fr) word.fr = fr;
@@ -113,7 +122,7 @@ export interface PinyinWarning {
 export function pinyinWarnings(lesson: Lesson, hsk: readonly Word[]): PinyinWarning[] {
   const keys = new Set(hsk.map(looseKey));
   return lesson.words.flatMap((lw) => {
-    if (keys.has(looseKey(lw))) return [];
+    if (keys.has(looseKey(lw)) || keys.has(citationKey(lw))) return [];
     const readings = hsk.filter((w) => w.h === lw.h).map((w) => w.p);
     return readings.length > 0 ? [{ h: lw.h, p: lw.p, hsk: readings }] : [];
   });
