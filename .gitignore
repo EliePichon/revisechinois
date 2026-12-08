@@ -3,3 +3,6 @@ dist
 coverage
 .DS_Store
 *.local
+
+# cours réels pour tests manuels (droits d'auteur, données perso) : jamais dans le dépôt public
+fixtures/courses/

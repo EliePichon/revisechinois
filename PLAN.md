@@ -33,7 +33,8 @@
 - Dépôt public EliePichon/revisechinois ; Pages en mode Actions ; CI Node 22 : `npm ci`, `npm run check`, build, déploiement.
 - Rangement des leçons (étape 10) : champ `folder` optionnel, propre à l'app (hors format LLM, mais conservé en stockage, sauvegarde et lien de partage) ; liste groupée par dossier (`<details>` repliables, « sans dossier » en premier, liste plate s'il n'y a aucun dossier) ; réimport d'un même titre = même dossier.
 - Progression par leçon : appris (boîte ≥ 4) / total, comme l'accueil. Leçon maîtrisée = tous ses mots en boîte ≥ 6 → rangée dans « Leçons maîtrisées » (fermé par défaut), sans retour automatique quand des révisions sont dues (choix utilisateur) : les mots hors HSK d'une leçon maîtrisée ne sont révisés que si on la rouvre.
-- Consigne d'import : extraire tous les mots du cours (textes, dialogues, exercices inclus), sans limite ni sélection.
+- Consigne d'import : la liste de vocabulaire du cours (生词) si elle existe, sinon tous les mots des phrases du cours sauf noms propres ; sans limite ni sélection.
+- Cours réels de test dans `fixtures/courses/`, ignoré par git (dépôt public : droits d'auteur, données perso) ; seules les réponses JSON des LLM peuvent être commitées en fixtures.
 
 ## Architecture cible
 
@@ -134,8 +135,8 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
 - [x] Dossiers : champ par leçon, liste groupée et repliable
 - [x] Progression par leçon (barre appris / total)
 - [x] Leçons maîtrisées masquées par défaut, retrouvables
-- [x] Consigne LLM : extraction complète (retour « toujours 12 mots »)
-- [ ] Vérif : réimport des deux cours concernés avec la nouvelle consigne (plus de 12 mots attendus)
+- [x] Consigne LLM : liste de vocabulaire du cours, sinon tous les mots (retour « toujours 12 mots »)
+- [ ] Vérif : réimport des deux cours de `fixtures/courses/` (slides HSK4 : 12 mots ; PDF S08 sans liste : plusieurs dizaines) ; réponses JSON en fixtures de test
 
 ## Journal
 
@@ -193,3 +194,4 @@ tsconfig.json, eslint.config.js, .prettierrc, .dependency-cruiser.cjs, knip.json
   Vérif navigateur (Chrome desktop, localStorage de test puis restauré) : liste plate sans dossier ; dossier saisi (espaces retirés) → groupes « Sans dossier (1) » / « Manuel 1 (2) », datalist alimentée ; réimport par collage d'une leçon du même titre → dossier conservé ; leçon dont tous les mots sont en boîte 6 → « Leçons maîtrisées (1) », Réviser y lance la session ; barres 1 / 3 cohérentes.
   Écarts : snippet Svelte remplacé par le composant `LessonList` (faux positif sonarjs `no-use-of-empty-return-value` sur `{@render}`), pas de `eslint-disable`.
   Points ouverts : `lessonWords` recalculé par leçon à chaque rendu (`ponytail:` dans Lessons.svelte) ; une leçon masquée ne signale pas ses révisions dues.
+  Suite (même jour) : l'utilisateur a fourni les deux cours (slides HSK4 第五课, PDF de notes S08). Lecture : les slides annoncent « 生词 12 个 » et en listent 12 → le LLM avait raison ; le PDF n'a aucune liste (phrases d'exemple et d'exercice) → 12 arbitraire. La consigne « tous les mots » aurait donné ~40 mots pour les slides et 100+ pour le PDF (noms propres, 我, 的). Choix utilisateur : liste du cours si elle existe, sinon tous les mots sauf noms propres. Cours rangés dans `fixtures/courses/` (git-ignoré).
